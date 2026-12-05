@@ -112,6 +112,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
   <dt class="kb">A, D or arrows</dt><dd class="kb">Steer</dd>
   <dt class="kb">Shift, N or Space</dt><dd class="kb">Nitro. Refills slowly, at checkpoints and on close calls with traffic</dd>
   <dt class="kb">Esc</dt><dd class="kb">Back to the menu</dd>
+  <dt class="kb">C</dt><dd class="kb">Enter a code</dd>
   <dt class="gp">Controller</dt><dd class="gp">Stick or D-pad steers, RT or A gas, LT or X brake, B, Y or bumpers nitro, Start to race, Select for the menu</dd>
   <dt class="tch">Gas</dt><dd class="tch">Automatic, just steer</dd>
   <dt class="tch">&#9664; &#9654;</dt><dd class="tch">Steer</dd>
@@ -808,7 +809,9 @@ $('mn').onclick=leaveRace;
 /* input + loop */
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;K[e.code]=1;if(e.code.startsWith('Arrow')||e.code=='Space')e.preventDefault();
  if(e.code=='Enter'&&(state=='title'||state=='over')&&!$('pm').hidden&&performance.now()-ovAt>500)(goAct||startSolo)();
- if(e.code=='Escape'&&(state=='play'||state=='count'||state=='done'))leaveRace()});
+ if(e.code=='Escape'&&(state=='play'||state=='count'||state=='done'))leaveRace();
+ if(e.code=='KeyC'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const race=state=='play'||state=='count'||state=='done';if(race&&MP)return;e.preventDefault();if(race)leaveRace();openCodes()}});
+function openCodes(){showGarage();const i=$('cdi');i.scrollIntoView({block:'center'});setTimeout(()=>i.focus(),0)}
 addEventListener('keyup',e=>{K[e.code]=0});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null;TN=0});
 const tp=e=>{const r=cv.getBoundingClientRect();TP={x:e.clientX-r.left,y:e.clientY-r.top}};
