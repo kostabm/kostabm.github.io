@@ -246,7 +246,7 @@ const GOLD='#d4af37';if(CHT.gold)PCOL.push(GOLD);
 const saveCH=()=>{try{localStorage.setItem('mr-codes',JSON.stringify(CHT))}catch(e){}};
 const CODES={
  kostaisawesome(){coins=Math.max(coins,999999);for(const u of UPG)for(const U of UPS)u[U.k]=UMAX;lvStars=LEVELS.map(()=>3);try{localStorage.setItem('mr-lv',JSON.stringify(lvStars))}catch(e){}
-  CHT.nit=CHT.gold=1;if(!PCOL.includes(GOLD))PCOL.push(GOLD);return 'Kosta is awesome! Everything maxed: all upgrades on every car, all levels unlocked with 3 stars, 999,999 coins, unlimited nitro and gold paint.'},
+  CHT.nit=CHT.gold=CHT.ghost=CHT.rush=1;coins+=5000;if(!PCOL.includes(GOLD))PCOL.push(GOLD);return 'Kosta is awesome! Every code at once: all upgrades maxed on every car, all levels unlocked with 3 stars, 1,004,999 coins, unlimited nitro, ghost mode and gold paint.'},
  nitroforever(){CHT.nit=CHT.nit?0:1;return 'Unlimited nitro '+(CHT.nit?'on':'off')+'.'},
  ghostmode(){CHT.ghost=CHT.ghost?0:1;return 'Ghost mode '+(CHT.ghost?'on: you drive straight through traffic':'off')+'.'},
  goldrush(){if(CHT.rush)return 'Gold Rush was already used.';CHT.rush=1;coins+=5000;return '+5,000 coins!'},
