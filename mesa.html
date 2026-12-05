@@ -9,27 +9,27 @@
 <style>
 :root{--fg:#f6efe4;--panel:rgba(14,12,10,.6);--box:rgba(18,15,12,.9);--line:#f6efe4;--hot:#ff5a3c;--nit:#5fc8ff}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#000;color:var(--fg);font:500 17px/1.35 "Saira Condensed","Arial Narrow",system-ui,sans-serif}
+html,body{height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#000;color:var(--fg);font:500 17px/1.35 "Saira Condensed","Arial Narrow",system-ui,sans-serif}
 #w{position:relative;width:100%;height:100%;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
 canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .p{position:absolute;background:var(--panel);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px 12px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .p b{font-size:36px;line-height:1;font-weight:700}
-#sp{left:10px;top:10px;min-width:130px}
+#sp{left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 10px);min-width:130px}
 #nb{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
 #nf{height:100%;width:100%;background:linear-gradient(90deg,#1f6fff,#5fc8ff,#c8f3ff);border-radius:4px}
 #nl{font-size:13px;letter-spacing:.1em;opacity:.75;margin-top:2px}
 #sp.on #nl{color:var(--nit);opacity:1}#sp.on{border-color:rgba(95,200,255,.6)}
-#tm{left:50%;top:10px;transform:translateX(-50%);text-align:center}
+#tm{left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);text-align:center}
 #tm.lo b{color:var(--hot)}
-#ds{right:10px;top:10px}
+#ds{right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px)}
 #rvl{font-size:15px;line-height:1.2;margin-top:4px;text-align:center}
 #rvl.ah{color:var(--hot)}
-#toast{left:50%;top:108px;transform:translateX(-50%);display:none;font-weight:700;font-size:22px;white-space:nowrap}
+#toast{left:50%;top:calc(env(safe-area-inset-top,0px) + 108px);transform:translateX(-50%);display:none;font-weight:700;font-size:22px;white-space:nowrap}
 #cd{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font-size:min(28vw,180px);font-weight:700;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);pointer-events:none;display:none}
-#plist{right:10px;top:84px;display:none;font-size:15px;min-width:170px}
+#plist{right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 84px);display:none;font-size:15px;min-width:170px}
 #plist div{display:flex;justify-content:space-between;gap:14px}#plist .me{color:#ffd36b}
 #plist i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-#mn{right:10px;bottom:10px;font:inherit;font-weight:700;color:var(--fg);cursor:pointer;display:none}
+#mn{right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));font:inherit;font-weight:700;color:var(--fg);cursor:pointer;display:none}
 #tc{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));pointer-events:none}
 #tc>div{display:flex;gap:12px;align-items:flex-end}
 #tc button{pointer-events:auto;touch-action:none;width:clamp(64px,17vmin,96px);height:clamp(64px,17vmin,96px);border-radius:50%;font:inherit;font-weight:700;font-size:clamp(15px,4vmin,20px);color:#fff;background:rgba(14,12,10,.42);border:2px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -40,17 +40,17 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-acti
 #tc .bk{border-color:rgba(255,110,90,.8)}
 input{-webkit-user-select:text;user-select:text}
 body.touch .kb,body:not(.touch) .tch{display:none}
-body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:10px;right:auto;font-size:15px;padding:4px 10px}
-#fs{display:none}body.touch #fs.ok{display:block}#ov>#pg{width:min(660px,94vw)}#gv{position:relative;margin:6px 0 8px}#gc{position:static;height:auto;width:100%;aspect-ratio:96/46;touch-action:auto;border-radius:10px;display:block;background:#111}
+body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:max(10px,env(safe-area-inset-left,0px));right:auto;font-size:15px;padding:4px 10px}
+#fs{display:none}#fsh{font-size:14px;opacity:.85;margin:8px auto 0;max-width:460px;cursor:pointer}body.touch #fs.ok{display:block}#ov>#pg{width:min(660px,94vw)}#gv{position:relative;margin:6px 0 8px}#gc{position:static;height:auto;width:100%;aspect-ratio:96/46;touch-action:auto;border-radius:10px;display:block;background:#111}
 #gco{position:absolute;right:10px;top:8px;font-weight:700;color:#ffd23f;background:rgba(0,0,0,.55);padding:3px 10px;border-radius:8px}#gnm{position:absolute;left:12px;bottom:8px;font-weight:700;font-size:22px;text-shadow:0 2px 6px #000}
 .gs{display:grid;grid-template-columns:104px 1fr 132px;gap:8px;align-items:center;margin:6px 0;text-align:left}.gs small{display:block;opacity:.65;font-size:12px}
 .gb{height:9px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;position:relative}.gb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f0c33c,#e8590c);border-radius:5px}.gb b{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.55)}
 .gs .opt{width:100%}.pips{color:#f0c33c;font-size:12px}
 @media (max-height:500px) and (orientation:landscape){#ov>#pg{width:min(900px,96vw)}.gcols{display:flex;gap:16px;align-items:flex-start}.gl,.gr{flex:1;min-width:0}#pg h2{margin:0 0 4px}#pg .btns{margin-top:4px}.gs{grid-template-columns:92px 1fr 118px;margin:2px 0}.gs .opt{white-space:nowrap;font-size:13px;padding:5px 6px}#pg .big{padding:5px 10px}}
 @media (max-height:500px){#pg #gc{aspect-ratio:96/40}.gs{margin:3px 0}#gtx{display:none}}@media (max-height:500px) and (orientation:landscape){#pg #gc{aspect-ratio:96/31}#gcar .opt,#gcd .opt{padding:3px 8px;font-size:14px}#gcd input{padding:3px 8px}#cdm{min-height:0;margin:2px 0}}
-#gcd input{flex:1;min-width:120px;max-width:220px;font:inherit;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;text-transform:uppercase}#cdm{min-height:1.2em;color:#ffd23f;font-weight:700}#vrb{display:none}#vrb.ok{display:block}body.app #ins{display:none}body:not(.pad) .gp{display:none}#pi ol{text-align:left;margin:8px auto;max-width:460px;line-height:1.5}
+#gcd input{flex:1;min-width:120px;max-width:220px;font:inherit;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;text-transform:uppercase}#cdm{min-height:1.2em;color:#ffd23f;font-weight:700}#vrb{display:none}#vrb.ok{display:block}body.app #ins,body.app #fs.ok{display:none}body:not(.pad) .gp{display:none}#pi ol{text-align:left;margin:8px auto;max-width:460px;line-height:1.5}
 
-#ov{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,8,6,.35),rgba(10,8,6,.7));text-align:center}
+#ov{position:absolute;inset:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,8,6,.35),rgba(10,8,6,.7));text-align:center}
 #ov>div{background:var(--box);border:1px solid rgba(255,255,255,.1);padding:22px 26px;border-radius:12px;width:min(460px,88vw);max-height:90%;overflow:auto;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #ov h1{margin:0 0 4px;font-size:50px;line-height:1.05;font-weight:700;letter-spacing:.01em}
 #ov h2{margin:0 0 6px;font-size:34px;line-height:1.1}
@@ -106,7 +106,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
 <div id="ov">
  <div id="pm">
   <h1 id="ot"></h1><p id="od"></p><div id="sel"></div>
-  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="gab">Garage</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button><button class="big alt" id="vrb">Play in VR</button><button class="big alt" id="ins">Download app</button></div>
+  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="gab">Garage</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button><button class="big alt" id="vrb">Play in VR</button><button class="big alt" id="ins">Download app</button></div><p id="fsh" hidden>iPhone tip: for <b>full screen</b>, tap Share, then <b>Add to Home Screen</b>, and play from the Home Screen icon. <u>How?</u></p>
   <dl id="dl">
   <dt class="kb">W or Up</dt><dd class="kb">Accelerate</dd>
   <dt class="kb">S or Down</dt><dd class="kb">Brake</dd>
@@ -127,7 +127,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
   <details class="cred"><summary>Car model credits</summary>911 GT3 RS: <a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d" target="_blank" rel="noopener">“Porsche GT3 RS”</a> by Black Snow, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Jesko: <a href="https://sketchfab.com/3d-models/2020-koenigsegg-jesko-c657f51fb0db43e38fea172dfa385287" target="_blank" rel="noopener">“2020 Koenigsegg Jesko”</a> by Ddiaz Design, CC BY 4.0 · Huayra R: <a href="https://sketchfab.com/3d-models/2025-pagani-huayra-r-evo-roadster-4950e65962044c8b90d0e1b140ca9868" target="_blank" rel="noopener">“2025 Pagani Huayra R Evo Roadster”</a> by Ddiaz Design, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · EB110 LM: <a href="https://sketchfab.com/3d-models/1994-bugatti-eb110-lm-a5f120acfb3143fe804b24689115b871" target="_blank" rel="noopener">“1994 Bugatti EB110 LM”</a> by Dave Love, CC BY 4.0. Models compressed for the web and rendered as sprites.</details>
   <a class="back" href="./">Back to Kosta's Games</a>
  </div>
- <div id="pi" hidden><h2>Download Mesa Run</h2><p id="pit"></p><ol id="pis"></ol><p>Once it is installed it opens like a normal game, full screen, and works offline after you have played it once (online multiplayer still needs internet).</p><div class="btns"><button id="pinow" class="big">Install now</button><button id="pib" class="big alt">Back</button></div></div>
+ <div id="pi" hidden><h2 id="pih">Download Mesa Run</h2><p id="pit"></p><ol id="pis"></ol><p>Once it is installed it opens like a normal game, full screen, and works offline after you have played it once (online multiplayer still needs internet).</p><div class="btns"><button id="pinow" class="big">Install now</button><button id="pib" class="big alt">Back</button></div></div>
  <div id="pg" hidden><h2>Garage</h2><div class="gcols"><div class="gl"><div id="gv"><canvas id="gc" width="960" height="460"></canvas><span id="gco"></span><span id="gnm"></span></div>
   <div class="row" id="gcar"></div><div class="row" id="gpt"></div>
   <div class="row" id="gcd"><span>Code</span><input id="cdi" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="cdb" class="opt">Redeem</button></div><p id="cdm"></p></div>
@@ -907,8 +907,8 @@ addEventListener('keydown',e=>{if(touchMode&&!e.target.closest('input')&&/^(Arro
 document.querySelectorAll('#tc button').forEach(b=>{const k=b.dataset.k,off=()=>{TB[k]=0;b.classList.remove('on')};
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(x){}TB[k]=1;b.classList.add('on');if(navigator.vibrate&&k=='n')navigator.vibrate(15);if(k=='n')nitroTap()});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);b.addEventListener('contextmenu',e=>e.preventDefault())});
-const fsb=$('fs');if(document.fullscreenEnabled||document.webkitFullscreenEnabled)fsb.classList.add('ok');
-fsb.onclick=()=>{const d=document.documentElement,inF=document.fullscreenElement||document.webkitFullscreenElement;
+const fsb=$('fs'),FSAPI=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);if(FSAPI||IOS)fsb.classList.add('ok');
+fsb.onclick=()=>{if(!FSAPI){window.iosFull&&iosFull();return}const d=document.documentElement,inF=document.fullscreenElement||document.webkitFullscreenElement;
  if(inF){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}};
 document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fullscreenElement?'Exit full screen':'Full screen';setTimeout(rs,100)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null}});
@@ -951,8 +951,10 @@ window.MRX={frame,xr(on){XRON=on;rs();if(!on){last=performance.now();requestAnim
   :/OculusBrowser|Quest|Pico/.test(ua)?['Open the browser menu (⋮ or …).','Pick <b>Install</b> or <b>Add to library</b>. You can also press <b>Play in VR</b> to race on a giant screen.']
   :/Safari/.test(ua)&&!/Chrome|Edg/.test(ua)?['In Safari on a Mac, open the <b>File</b> menu.','Pick <b>Add to Dock</b>.']
   :['In Chrome or Edge, click the install icon at the right end of the address bar,','or open the browser menu and pick <b>Install Mesa Run</b> (Edge: <b>Apps → Install this site as an app</b>).','On Xbox, Steam Deck and other consoles, open this page in the browser and plug in a controller.'];
+ window.iosFull=()=>{$('pih').textContent='Full screen on iPhone';$('pit').textContent='Safari on iPhone does not let web pages go full screen, but Mesa Run does when you add it to your Home Screen:';$('pis').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('')+'<li>Open <b>Mesa Run</b> from your Home Screen. It fills the whole screen with no Safari bars, and turning the phone sideways gives you the widest view.</li>';$('pinow').style.display='none';panel('pi')};
+ if(ios&&!sa&&!(document.fullscreenEnabled||document.webkitFullscreenEnabled)){const h=$('fsh');h.hidden=false;h.onclick=iosFull}
  $('ins').onclick=async()=>{if(ip){ip.prompt();const r=await ip.userChoice;ip=null;if(r.outcome=='accepted')toast('Installing Mesa Run');return}
-  $('pit').textContent=ios?'On iPhone and iPad:':'To install Mesa Run on this device:';$('pis').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('');$('pinow').style.display=ip?'':'none';panel('pi')};
+  $('pih').textContent='Download Mesa Run';$('pit').textContent=ios?'On iPhone and iPad:':'To install Mesa Run on this device:';$('pis').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('');$('pinow').style.display=ip?'':'none';panel('pi')};
  $('pinow').onclick=()=>$('ins').onclick();$('pib').onclick=()=>panel('pm')}
 </script>
 <script type="module">
