@@ -72,6 +72,7 @@ body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:10
 #rlist div{display:flex;justify-content:space-between;padding:5px 10px;border-radius:6px;background:rgba(255,255,255,.05);margin:3px 0}
 #rlist i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 #rlist .me{color:#ffd36b}
+details.cred{font-size:12px;opacity:.65;margin-top:10px;text-align:left}details.cred summary{cursor:pointer}details.cred a{color:inherit}
 a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top:12px}
 @media (max-width:640px),(max-height:500px){.p{padding:4px 9px;font-size:14px}.p b{font-size:25px}#sp{min-width:92px}#nb{height:6px;margin-top:4px}#nl{font-size:11px}#rvl{font-size:13px}#toast{font-size:17px;top:70px}#plist{top:62px;font-size:13px;min-width:120px}
  body.touch #mn{top:calc(env(safe-area-inset-top,0px) + 72px)}#ov h1{font-size:38px}#ov h2{font-size:28px}#ov>div{padding:16px 18px}.big{font-size:19px;padding:7px 12px}}
@@ -106,6 +107,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
   <dt class="tch">NITRO</dt><dd class="tch">Boost. Refills slowly, at checkpoints and on close calls with traffic</dd>
   <dt class="tch">Sideways</dt><dd class="tch">Turn your phone sideways for the widest view</dd>
   </dl>
+  <details class="cred"><summary>Car model credits</summary>911 GT3 RS: <a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d" target="_blank" rel="noopener">“Porsche GT3 RS”</a> by Black Snow, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Jesko: <a href="https://sketchfab.com/3d-models/2020-koenigsegg-jesko-c657f51fb0db43e38fea172dfa385287" target="_blank" rel="noopener">“2020 Koenigsegg Jesko”</a> by Ddiaz Design, CC BY 4.0 · Huayra R: <a href="https://sketchfab.com/3d-models/2025-pagani-huayra-r-evo-roadster-4950e65962044c8b90d0e1b140ca9868" target="_blank" rel="noopener">“2025 Pagani Huayra R Evo Roadster”</a> by Ddiaz Design, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · EB110 LM: <a href="https://sketchfab.com/3d-models/1994-bugatti-eb110-lm-a5f120acfb3143fe804b24689115b871" target="_blank" rel="noopener">“1994 Bugatti EB110 LM”</a> by Dave Love, CC BY 4.0. Models compressed for the web and rendered as sprites.</details>
   <a class="back" href="./">Back to Kosta's Games</a>
  </div>
  <div id="pl" hidden>
@@ -128,6 +130,8 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
 </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),ctx=cv.getContext('2d');
 let rng=Math.random;
@@ -157,6 +161,7 @@ const shade=(h,t)=>{const c=typeof h=='string'?hx(h):h;return t>0?mix(c,[255,255
 function mk(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}
 function gShadow(g,cx,cy,rx,ry,a){g.save();g.translate(cx,cy);g.scale(1,ry/rx);const gr=g.createRadialGradient(0,0,0,0,0,rx);gr.addColorStop(0,'rgba(0,0,0,'+a+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,rx,0,7);g.fill();g.restore()}
 const glow=c=>mk(64,64,g=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,c);gr.addColorStop(.35,c.replace(/[\d.]+\)$/,m=>(parseFloat(m)*.45)+')'));gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64)});
+const SHD=mk(128,32,g=>gShadow(g,64,16,64,16,.75));
 const GL={r:glow('rgba(255,45,25,.95)'),y:glow('rgba(255,205,130,.9)'),b:glow('rgba(70,160,255,1)'),w:glow('rgba(255,255,255,1)'),o:glow('rgba(255,130,30,1)'),s:glow('rgba(255,236,200,.8)')};
 
 /* maps */
@@ -179,6 +184,10 @@ const MODES=[{n:'Rival Run',d:'Beat the clock and the teal rival to each checkpo
 {n:'Cruise',d:'No clock and no rival, just drive',t:0,rv:0}];
 const MPMODE={n:'Online Race',t:0,rv:0,goal:5};
 const PCOL=['#b3121f','#f1f1ee','#16181c','#1d4fa3','#e8a90a','#1f6e45','#e8590c','#8a9099'];
+const MODELS=[{n:'911 GT3 RS',glb:'models/gt3rs.glb',paint:'carPaint\\.|carPaint_secondary'},{n:'Jesko',glb:'models/jesko.glb',paint:'mm_ext1$',len:4.61},
+ {n:'Huayra R',glb:'models/huayra-r-evo.glb',paint:'PaintA',len:5.24},{n:'EB110 LM',glb:'models/eb110-lm.glb',paint:'',fixed:'#1d4fa3'}];
+let myCar=0;try{myCar=Math.min(3,Math.max(0,+localStorage.getItem('mr-car')||0))}catch(e){}
+window.MR={MODELS,first:()=>myCar,map:()=>({sky:M.sky[1],gr:M.gr[0],night:!!M.night})};
 let mapI=0,modeI=0,M=MAPS[0],MD=MODES[0],el=0,rvT=-1,myCol=PCOL[0];
 try{const c=localStorage.getItem('mr-col');if(PCOL.includes(c))myCol=c}catch(e){}
 
@@ -312,7 +321,14 @@ function carImg(col,t,night,hi){const key=col+t+(night?1:0)+(hi?'h':'');if(CI.ha
   if(lit){g.fillStyle='#ff3020';g.fillRect(-16,rt+7,32,3)}
   if(night&&!lit){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(6,8,20,.6)';g.fillRect(-120,-240,240,240)}};
  const S=240*res|0,c=mk(S,S,g=>draw(g,0));c.lit=mk(S,S,g=>draw(g,1));c.gl=gl;c.ex=ex;CI.set(key,c);return c}
-function drawCar(x,y,w,col,t,o){const im=carImg(col,t,M.night,o.hi),s=w/200;
+function drawModelCar(x,y,w,im,o){const dw=w*im.wm/im.wid,dh=dw*im.height/im.width,l=x-im.ax*dw,tp=y-dh+dw*.012,ga=ctx.globalAlpha;
+ ctx.globalAlpha=ga*.85;ctx.drawImage(SHD,x-dw*.62,y-dw*.06,dw*1.24,dw*.12);ctx.globalAlpha=ga;ctx.drawImage(im,l,tp,dw,dh);
+ if((o.br||M.night)&&w>8){ctx.globalCompositeOperation='lighter';for(const[fx,fy]of im.tl){const cx=l+fx*dw,cy=tp+fy*dh,r=dw*(o.br?.15:.09);ctx.globalAlpha=ga*(o.br?.95:.6);ctx.drawImage(GL.r,cx-r,cy-r*.6,r*2,r*1.2);if(o.br){const r2=r*.35;ctx.drawImage(GL.w,cx-r2,cy-r2*.5,r2*2,r2)}}ctx.globalAlpha=ga;ctx.globalCompositeOperation='source-over'}
+ if(o.nz){const s=w/200;ctx.globalCompositeOperation='lighter';for(const[fx,fy]of im.ex){const cx=l+fx*dw,cy=tp+fy*dh,f=.8+RN()*.6;
+  ctx.drawImage(GL.b,cx-60*s*f,cy-40*s*f,120*s*f,90*s*f);ctx.drawImage(GL.o,cx-22*s*f,cy-14*s*f,44*s*f,34*s*f);ctx.drawImage(GL.w,cx-12*s,cy-9*s,24*s,18*s)}ctx.globalCompositeOperation='source-over'}}
+function drawCar(x,y,w,col,t,o){
+ if(o.m!=null&&window.CARGL){const mm=MODELS[o.m],sp=CARGL.get(o.m,mm.fixed||col,o.a||0,o.hi);if(sp){drawModelCar(x,y,w,sp,o);return}}
+ const im=carImg(col,t,M.night,o.hi),s=w/200;
  ctx.drawImage(im,x-120*s,y-232*s,240*s,240*s);
  if(o.br||M.night){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(o.br?1:.7);ctx.drawImage(im.lit,x-120*s,y-232*s,240*s,240*s);
   if(w>10){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=ga*(o.br?.85:.45);for(const[gx,gy,r]of im.gl){const cx=x+gx*s,cy=y+gy*s,rad=r*(o.br?1.4:1)*s;ctx.drawImage(GL.r,cx-rad,cy-rad,rad*2,rad*2)}ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=ga}
@@ -346,7 +362,7 @@ function layerImg(Ly){const W2=2048,H2=512;return mk(W2,H2,g=>{
 function cloudImg(cl){return mk(2048,320,g=>{const T=hx(cl.t),B=hx(cl.b);for(let i=0;i<cl.n;i++){const cx=rn(0,2048),cy=rn(50,240),sw=rn(140,420),sh=sw*rn(.14,.3)*cl.fl;
  for(let j=0;j<30;j++){const x=cx+rn(-.5,.5)*sw,y=cy+rn(-.5,.25)*sh*2,r=rn(.12,.26)*sw*(1-Math.abs(x-cx)/sw)*(cl.fl<.6?.6:1);if(r<4)continue;
   for(const ox of[-2048,0,2048]){g.save();g.translate(x+ox,y);g.scale(1,cl.fl<.6?.45:.8);const gr=g.createRadialGradient(-r*.1,-r*.35,0,0,0,r);gr.addColorStop(0,rgba(T,cl.a));gr.addColorStop(.55,rgba(mixA(T,B,.5),cl.a*.6));gr.addColorStop(1,rgba(B,0));g.fillStyle=gr;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore()}}}})}
-function applyMap(){M=MAPS[mapI];CI.clear();M.fogC=hx(M.fog);M.grC=M.gr.map(hx);M.rdC=M.rd.map(hx);M.shC=hx(M.sh);M.lcC=hx(M.lc);M.ccC=hx(M.cc);
+function applyMap(){M=MAPS[mapI];CI.clear();if(window.CARGL)CARGL.clear();M.fogC=hx(M.fog);M.grC=M.gr.map(hx);M.rdC=M.rd.map(hx);M.shC=hx(M.sh);M.lcC=hx(M.lc);M.ccC=hx(M.cc);
  if(!LAYC[mapI])LAYC[mapI]={lay:M.lay.map(layerImg),cl:M.cl.n?cloudImg(M.cl):null}}
 
 /* track */
@@ -386,8 +402,8 @@ const PAINT=['#f2f2f0','#c9ccd1','#1d1f23','#5a5f66','#a3191b','#1f3f8a','#2c4a3
 const TYPES=['sedan','sedan','sedan','suv','suv','hatch','hatch','pickup','truck','sports'];
 function resetCars(){srand(seed+99);for(const s of segs)s.cars=[];cars=[];tt=0;
  const n=MP?M.cars*.7|0:M.cars;
- for(let k=0;k<n;k++){const z0=SL*60+rng()*(L-SL*80),t=pick(TYPES),c={z0,z:z0,o:[-.66,0,.66][R(3)]+(rng()-.5)*.12,sp:MAXS*(t=='truck'?.2:.24)+rng()*MAXS*.3,c:t=='truck'?(rng()<.7?'#ecebe5':'#d6cfbc'):pick(PAINT),t,pd:0};cars.push(c);find(z0).cars.push(c)}
- rd=0;cpTot=0;cpLed=0;rvT=-1;rv=null;if(MD.rv){rv={z:PZ+SL*3,o:-.66,tgt:-.66,sp:0,c:'#12a5b5',t:'sports',rv:1};cars.push(rv);find(rv.z).cars.push(rv)}}
+ for(let k=0;k<n;k++){const z0=SL*60+rng()*(L-SL*80),t=pick(TYPES),c={z0,z:z0,o:[-.66,0,.66][R(3)]+(rng()-.5)*.12,sp:MAXS*(t=='truck'?.2:.24)+rng()*MAXS*.3,c:t=='truck'?(rng()<.7?'#ecebe5':'#d6cfbc'):pick(PAINT),t,pd:0,m:R(MODELS.length)};cars.push(c);find(z0).cars.push(c)}
+ rd=0;cpTot=0;cpLed=0;rvT=-1;rv=null;if(MD.rv){rv={z:PZ+SL*3,o:-.66,tgt:-.66,sp:0,c:'#12a5b5',t:'sports',rv:1,m:2};cars.push(rv);find(rv.z).cars.push(rv)}}
 function moveCars(dt){tt+=dt;for(const c of cars){const o=find(c.z);c.z=c.rv?inc(c.z,dt*c.sp,L):inc(c.z0,c.sp*tt,L);const n=find(c.z);if(o!==n){o.cars.splice(o.cars.indexOf(c),1);n.cars.push(c)}}}
 
 function aiRival(dt){if(!rv)return;const r=rv,s0=find(r.z),gap=rd+SL*3-dist;
@@ -462,13 +478,13 @@ function render(){
   if(s.rail)drawRail(s);
   for(const p of s.sp)drawProp(s,p);
   const car=(z,o)=>{const pc=(z%SL)/SL,sc=lerp(s.p1.sc,s.p2.sc,pc);return[lerp(s.p1.sx,s.p2.sx,pc)+sc*o*RW*W/2,lerp(s.p1.sy,s.p2.sy,pc),lerp(s.p1.sw,s.p2.sw,pc)*CW]};
-  for(const c of s.cars){const[cx,cy,w]=car(c.z,c.o);if(cx+w<0||cx-w>W)continue;drawCar(cx,cy,w,c.c,c.t,{});if(c.rv&&w>6){const m=Math.max(w*.18,8),t=cy-w*.95;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(cx-m/2,t-m);ctx.lineTo(cx+m/2,t-m);ctx.lineTo(cx,t);ctx.fill()}}
-  if(gh)for(const p of gh){const[cx,cy,w]=car(p.rz,p.rx);drawCar(cx,cy,w,p.col||'#888888','sports',{br:p.b,nz:p.nz&&w>8});if(w>8)nameTag(cx,cy-w*.85,esc(p.n||'Driver'),p.col||'#888')}
+  for(const c of s.cars){const[cx,cy,w]=car(c.z,c.o);if(cx+w<0||cx-w>W)continue;drawCar(cx,cy,w,c.c,c.t,{m:c.m,a:Math.atan((cx-W/2)/(W/2)/CD),hi:w>150});if(c.rv&&w>6){const m=Math.max(w*.18,8),t=cy-w*.95;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(cx-m/2,t-m);ctx.lineTo(cx+m/2,t-m);ctx.lineTo(cx,t);ctx.fill()}}
+  if(gh)for(const p of gh){const[cx,cy,w]=car(p.rz,p.rx);drawCar(cx,cy,w,p.col||'#888888','sports',{br:p.b,nz:p.nz&&w>8,m:(p.cm|0)%MODELS.length,a:Math.atan((cx-W/2)/(W/2)/CD),hi:w>150});if(w>8)nameTag(cx,cy-w*.85,esc(p.n||'Driver'),p.col||'#888')}
   ctx.restore()}
  // player
  const sp=speed/MAXS,pw=Math.min(W*(W<H?.38:.24),300),off=playerX<-1.13||playerX>1.13,bn=(off?4:1)*Math.min(sp,1.2)*Math.sin(clk*45)*1.4;
  if(M.night){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.32;ctx.drawImage(GL.s,W/2-W*.42,H*.52,W*.84,H*.42);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- ctx.save();ctx.translate(W/2,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95)+bn);ctx.rotate(st*Math.min(sp,1)*.05);drawCar(0,0,pw,myCol,'sports',{hi:1,br:(K.ArrowDown||K.KeyS||TB.b||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
+ ctx.save();ctx.translate(W/2,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95)+bn);ctx.rotate(st*Math.min(sp,1)*.05);drawCar(0,0,pw,myCol,'sports',{hi:1,m:myCar,a:-st*.14*Math.min(sp*2,1),br:(K.ArrowDown||K.KeyS||TB.b||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
  // speed + nitro effects
  if(sp>.85||nOn){const k=nOn?1:(sp-.85)*2,cx=W/2,cy=H*.48,m=Math.max(W,H);ctx.strokeStyle=nOn?'rgba(200,235,255,.28)':'rgba(255,255,255,.12)';ctx.lineWidth=nOn?2:1.2;ctx.beginPath();
   for(let i=0;i<(nOn?46:20)*k;i++){const an=RN()*6.283,r0=m*rn(.32,.5),r1=r0+m*rn(.08,.25);ctx.moveTo(cx+Math.cos(an)*r0,cy+Math.sin(an)*r0*.7);ctx.lineTo(cx+Math.cos(an)*r1,cy+Math.sin(an)*r1*.7)}ctx.stroke()}
@@ -540,10 +556,11 @@ function row(parent,lab,arr,cur,pickF){const r=document.createElement('div');r.c
 function setMap(i){mapI=i;applyMap();position=0;build();resetCars()}
 function selUI(){const s=$('sel');s.innerHTML='';
  row(s,'Map',MAPS,mapI,i=>{setMap(i);selUI()});
+ row(s,'Car',MODELS,myCar,i=>{myCar=i;try{localStorage.setItem('mr-car',i)}catch(e){}if(window.CARGL)CARGL.load(i);selUI()});
  row(s,'Mode',MODES,modeI,i=>{modeI=i;MD=MODES[i];resetCars();selUI()});
  const r=document.createElement('div');r.className='row';r.innerHTML='<span>Paint</span>';
  PCOL.forEach(c=>{const b=document.createElement('button');b.className='sw'+(c==myCol?' on':'');b.style.background=c;b.title='Paint';b.onclick=()=>{myCol=c;try{localStorage.setItem('mr-col',c)}catch(e){}selUI()};r.appendChild(b)});s.appendChild(r);
- const d=document.createElement('p');d.textContent=M.d+'. '+MD.d+'.';s.appendChild(d)}
+ const d=document.createElement('p');d.textContent=M.d+'. '+MD.d+'.'+(MODELS[myCar].fixed?' The EB110 LM keeps its racing blue.':'');s.appendChild(d)}
 function menu(msg){state='title';MP=false;MD=MODES[modeI];position=0;speed=0;playerX=0;dist=0;el=0;timeLeft=MD.t;nOn=0;applyMap();build();resetCars();$('toast').style.display='none';
  showOv('Mesa Run',msg||'Pick a map, a mode and your paint, then hit the road. Race solo or online with friends.','Start the engine',1)}
 
@@ -598,7 +615,7 @@ function hostStart(){const ids=[NET.id,...[...NET.conns.values()].filter(c=>c.op
  NET.race={rid:NET.rid+1,seed:RN()*1e9|0,m:mapI,ids,t0:performance.now()};beginRace(NET.race,3)}
 function beginRace(g,cd){NET.rid=g.rid;seed=g.seed;MD=MPMODE;if(g.m!==mapI||!LAYC[g.m]){mapI=g.m}applyMap();start(Math.max(0,g.ids.indexOf(NET.id)),cd)}
 const stNow=()=>state=='play'||state=='count'?'r':state=='done'?'f':'w';
-function me(){return{t:'s',id:NET.id,n:nick(),col:myCol,pos:Math.round(position),d:Math.round(dist),x:+playerX.toFixed(3),sp:Math.round(speed),nz:nOn,b:(K.ArrowDown||K.KeyS)?1:0,ft:myFt?+myFt.toFixed(2):0,rid:NET.rid,st:stNow()}}
+function me(){return{t:'s',id:NET.id,n:nick(),col:myCol,cm:myCar,pos:Math.round(position),d:Math.round(dist),x:+playerX.toFixed(3),sp:Math.round(speed),nz:nOn,b:(K.ArrowDown||K.KeyS)?1:0,ft:myFt?+myFt.toFixed(2):0,rid:NET.rid,st:stNow()}}
 function standings(){const a=[];if(stNow()!='w')a.push(Object.assign(me(),{me:1}));
  for(const p of NET.players.values())if(p.rid===NET.rid&&(p.st=='r'||p.st=='f'))a.push(p);
  return a.sort((x,y)=>x.ft&&y.ft?x.ft-y.ft:x.ft?-1:y.ft?1:y.d-x.d)}
@@ -606,7 +623,7 @@ function netTick(dt){const now=performance.now();
  NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=1/15;const m=me();
   if(NET.host){for(const [id,p] of NET.players)if(now-p.seen>6000){const c=NET.conns.get(id);if(c)try{c.close()}catch(e){}NET.conns.delete(id);NET.players.delete(id)}
    const R0=NET.race;NET.racing=!!R0&&(now-R0.t0<6000||standings().some(p=>p.st=='r'));
-   const msg={t:'w',p:[m,...NET.players.values()].map(p=>({id:p.id,n:p.n,col:p.col,pos:p.pos,d:p.d,x:p.x,sp:p.sp,nz:p.nz,b:p.b,ft:p.ft,rid:p.rid,st:p.st})),m:mapI,racing:NET.racing,
+   const msg={t:'w',p:[m,...NET.players.values()].map(p=>({id:p.id,n:p.n,col:p.col,cm:p.cm,pos:p.pos,d:p.d,x:p.x,sp:p.sp,nz:p.nz,b:p.b,ft:p.ft,rid:p.rid,st:p.st})),m:mapI,racing:NET.racing,
     g:R0?{rid:R0.rid,seed:R0.seed,m:R0.m,ids:R0.ids,age:(now-R0.t0)/1000}:null};
    for(const c of NET.conns.values())if(c.open)try{c.send(msg)}catch(e){}}
   else if(NET.hostConn&&NET.hostConn.open)try{NET.hostConn.send(m)}catch(e){}}
@@ -664,10 +681,65 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1e3,1/30
  else if(state!='over')demo(dt);
  if(state=='done'&&clk-doneAt>2.5&&$('ov').style.display=='none')showRoom();
  if(MP)netTick(dt);
+ if(window.CARGL)CARGL.tick(touchMode?6:10);
  render();hud()}
 makeSprites();
 menu();
 requestAnimationFrame(loop);
+</script>
+<script type="module">
+// Renders the 3D car models (shared with Drift King) into 2D sprites for the road.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const MR=window.MR;let rnd;
+try{rnd=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})}catch(e){console.warn('no WebGL, using drawn cars');throw e}
+rnd.outputColorSpace=THREE.SRGBColorSpace;rnd.toneMapping=THREE.ACESFilmicToneMapping;rnd.setClearColor(0,0);rnd.setPixelRatio(1);
+const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(rnd).fromScene(new RoomEnvironment(),.04).texture;
+const hemi=new THREE.HemisphereLight(0xffffff,0x444444,1),sun=new THREE.DirectionalLight(0xffffff,2),fill=new THREE.DirectionalLight(0xffffff,.6);
+scene.add(hemi,sun,fill);sun.position.set(-4,8,-7);fill.position.set(6,2,-4);
+const cam=new THREE.PerspectiveCamera(18,1.25,.1,300),MD=[],cache=new Map(),fb=new Map(),pending=new Set(),queue=[];
+let mats=[];
+function load(i){if(MD[i]||!MR.MODELS[i])return;MD[i]={st:'loading'};const S=MR.MODELS[i],pr=S.paint?new RegExp(S.paint):null;
+ new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(S.glb,g=>{const root=g.scene,paints=[],seen={},all=[];
+  root.traverse(o=>{if(!o.isMesh)return;const fix=m=>{if(seen[m.uuid])return seen[m.uuid];let c;
+    if(pr&&pr.test(m.name)){c=m.map?m.clone():new THREE.MeshPhysicalMaterial({metalness:.15,roughness:.32,clearcoat:1,clearcoatRoughness:.04});paints.push(c)}
+    else{c=m.clone();if((/glass|window/i.test(m.name)||(m.transparent&&m.opacity<.95))&&!/black/i.test(m.name)){c.transparent=true;c.opacity=Math.min(c.opacity,.4);if(c.color)c.color.set(0x4a545c);c.roughness=0;c.metalness=0;c.depthWrite=false}}
+    all.push(c);return seen[m.uuid]=c};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material)});
+  root.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(root),s0=b0.getSize(new THREE.Vector3()),sc=S.len?S.len/s0.z:4.6/s0.z;
+  root.scale.multiplyScalar(sc);root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
+  root.position.x-=c.x;root.position.y-=b.min.y;root.position.z-=c.z;const piv=new THREE.Group();piv.add(root);
+  MD[i]={st:'ok',piv,paints,mats:all,wid:sz.x,hgt:sz.y,len:sz.z,r:sz.length()/2};
+  const nx=MR.MODELS.findIndex((m,j)=>!MD[j]);if(nx>=0)setTimeout(()=>load(nx),300)},undefined,e=>{console.warn('car model failed',S.glb,e);MD[i]={st:'fail'};const nx=MR.MODELS.findIndex((m,j)=>!MD[j]);if(nx>=0)load(nx)})}
+const V=new THREE.Vector3();
+function shoot(i,col,a,hi){const D=MD[i],m=MR.map();
+ hemi.color.set(m.sky);hemi.groundColor.set(m.gr);hemi.intensity=m.night?.5:1.15;sun.color.set(m.night?0x9aa8ff:0xfff0dc);sun.intensity=m.night?.35:2.6;fill.intensity=m.night?.25:.7;
+ rnd.toneMappingExposure=m.night?.6:1;D.mats.forEach(x=>{if('envMapIntensity'in x)x.envMapIntensity=m.night?.25:1});
+ if(col)D.paints.forEach(p=>p.color.set(col));D.piv.rotation.y=a;scene.add(D.piv);
+ const Wp=hi?640:300,Hp=Math.round(Wp*.8),f=Math.tan(cam.fov*Math.PI/360),d=D.r/f*1.08,el=hi?.2:.13,ty=D.hgt*.42;
+ rnd.setSize(Wp,Hp,false);cam.aspect=Wp/Hp;cam.updateProjectionMatrix();cam.position.set(0,ty+Math.sin(el)*d,-Math.cos(el)*d);cam.lookAt(0,ty,0);cam.updateMatrixWorld();
+ rnd.render(scene,cam);scene.remove(D.piv);
+ const full=document.createElement('canvas');full.width=Wp;full.height=Hp;const g=full.getContext('2d',{willReadFrequently:true});g.drawImage(rnd.domElement,0,0);
+ const px=g.getImageData(0,0,Wp,Hp).data;let x0=Wp,x1=-1,y0=Hp,y1=-1;
+ for(let y=0;y<Hp;y++)for(let x=0;x<Wp;x++)if(px[(y*Wp+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<0)return null;const cw=x1-x0+1,ch=y1-y0+1,out=document.createElement('canvas');out.width=cw;out.height=ch;out.getContext('2d').drawImage(full,x0,y0,cw,ch,0,0,cw,ch);
+ const ppm=Hp/(2*d*f),pt=(x,y,z)=>{V.set(x,y,z).applyAxisAngle(THREE.Object3D.DEFAULT_UP,a).project(cam);return[((V.x+1)/2*Wp-x0)/cw,((1-V.y)/2*Hp-y0)/ch]};
+ const W=D.wid,H=D.hgt,L=D.len/2;
+ out.wm=cw/ppm;out.wid=W;out.ax=pt(0,0,0)[0];out.tl=[pt(W*.38,H*.52,-L),pt(-W*.38,H*.52,-L)];out.ex=[pt(W*.1,H*.2,-L),pt(-W*.1,H*.2,-L)];
+ return out}
+const step=.14,q=a=>Math.max(-4,Math.min(4,Math.round(a/step)))*step;
+window.CARGL={
+ get(i,col,a,hi){const D=MD[i];if(!D){load(i);return null}if(D.st!=='ok')return null;
+  const k=i+'|'+col+'|'+q(a).toFixed(2)+'|'+(hi?1:0),v=cache.get(k);if(v)return v;
+  if(!pending.has(k)){pending.add(k);const job=[k,i,col,q(a),hi];hi?queue.unshift(job):queue.push(job)}
+  return fb.get(i+'|'+col+'|'+(hi?1:0))||(hi?fb.get(i+'|'+col+'|0'):null)||null},
+ tick(budget){const t0=performance.now();while(queue.length&&performance.now()-t0<budget){const[k,i,col,a,hi]=queue.shift();pending.delete(k);
+   let im=null;try{im=shoot(i,col,a,hi)}catch(e){console.warn(e)}if(!im)continue;cache.set(k,im);if(Math.abs(a)<.01||!fb.has(i+'|'+col+'|'+(hi?1:0)))fb.set(i+'|'+col+'|'+(hi?1:0),im);
+   if(cache.size>360){const old=cache.keys().next().value;cache.delete(old)}}},
+ clear(){cache.clear();fb.clear();pending.clear();queue.length=0},
+ load,ready:i=>MD[i]&&MD[i].st==='ok'};
+load(MR.first());
 </script>
 </body>
 </html>
