@@ -170,10 +170,40 @@ function fillSeasons() {
   }
 }
 
+// FTCScout's per-team event list sometimes lags behind, so try a few sources.
+async function findEventCodes(season) {
+  const uniq = a => [...new Set(a.filter(Boolean))];
+  try {
+    const parts = await get(`/teams/${TEAM}/events/${season}`);
+    const c = uniq((parts || []).map(p => p.eventCode));
+    if (c.length) return c;
+  } catch (e) { if (/too long/.test(e.message)) throw e; }
+  try {
+    const ms = await get(`/teams/${TEAM}/matches?season=${season}`);
+    const c = uniq((ms || []).map(m => m.eventCode));
+    if (c.length) return c;
+  } catch (e) { if (/too long/.test(e.message)) throw e; }
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 20000);
+    const r = await fetch('https://api.ftcscout.org/graphql', {
+      method: 'POST', signal: ctl.signal,
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({query: `{ teamByNumber(number: ${TEAM}) { events(season: ${+season}) { eventCode } matches(season: ${+season}) { eventCode } } }`})
+    });
+    clearTimeout(t);
+    const j = await r.json();
+    const team = j && j.data && j.data.teamByNumber;
+    if (team) return uniq([...(team.events || []), ...(team.matches || [])].map(x => x.eventCode));
+  } catch {}
+  return [];
+}
+
 async function loadEvents(season) {
   $('content').innerHTML = '<div class="msg">Loading events…</div>';
-  const parts = await get(`/teams/${TEAM}/events/${season}`);
-  const list = await Promise.all((parts || []).map(async p => {
+  const codes = await findEventCodes(season);
+  const list = await Promise.all(codes.map(async code => {
+    const p = {eventCode: code};
     try {
       const e = await get(`/events/${season}/${p.eventCode}`);
       return {code: p.eventCode, name: e.name || p.eventCode, start: e.start || ''};
@@ -210,7 +240,7 @@ async function loadMatches() {
   const season = $('season').value;
   const code = $('event').value;
   if (!code || !events.length) {
-    $('content').innerHTML = `<div class="msg">Gigabite isn't signed up for any events in the ${season}–${String(+season + 1).slice(2)} season yet.</div>`;
+    $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for Gigabite yet.<br>It can lag behind during competitions. This page will keep checking every minute.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
     return;
   }
   const all = await get(`/events/${season}/${code}/matches`);
@@ -334,12 +364,7 @@ $('refresh').onclick = refresh;
 (async () => {
   fillSeasons();
   loadTeam();
-  const ok = await changeSeason();
-  // If there's nothing this season yet, fall back to last season.
-  if (ok && !events.length) {
-    $('season').value = currentSeason() - 1;
-    await changeSeason();
-  }
+  await changeSeason();
   timer = setInterval(() => { if (!document.hidden) (events.length ? refresh() : changeSeason()); }, 60000);
 })();
 </script>
