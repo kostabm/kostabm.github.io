@@ -696,7 +696,7 @@ function update(dt){
   a-=Cd*speed*speed+.015*GRV+(off?.6*GRV/CS.grip:0)+GRV*sl/Math.sqrt(1+sl*sl);speed+=a*dt}
  const pz=position+PZ;
  for(const c of(CHT.gh&&!MP||air?[]:cars)){let dz=wrap(c.z-pz);
-  if(dz>-SL*.3&&dz<SL*1.2&&speed>c.sp&&ovl(playerX,CW,c.o,CW)){speed=c.sp*.4;position=inc(c.z,-PZ-SL*1.3,L);shake=14;crashes++;toast('Crash!'+(MD.cr!=null?' ('+crashes+')':''));c.pd=0;break}
+  if(dz>-SL*.15&&dz<SL*.75&&speed>c.sp&&ovl(playerX,CW*.72,c.o,CW*.72)){speed=c.sp*.4;position=inc(c.z,-PZ-SL*1.3,L);shake=14;crashes++;toast('Crash!'+(MD.cr!=null?' ('+crashes+')':''));c.pd=0;break}
   if(c.pd>0&&dz<=0&&dz>-SL*2&&Math.abs(playerX-c.o)<CW+.3&&speed>MAXS*.55){nitro=Math.min(1,nitro+.12);toast('Close call · +nitro')}
   c.pd=dz}
  if(MP)for(const p of NET.players.values()){if(p.rid!==NET.rid||p.st!=='r'||p.rpos==null)continue;const dz=wrap(p.rpos+PZ-pz);
