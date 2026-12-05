@@ -1,0 +1,19 @@
+{
+  "id": "/mesa.html",
+  "name": "Mesa Run",
+  "short_name": "Mesa Run",
+  "description": "Realistic highway racing with nitro, levels and online multiplayer. Plays on PC, phone, tablet, consoles with a controller, and VR headsets.",
+  "start_url": "../mesa.html?app=1",
+  "scope": "../",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#1a1410",
+  "theme_color": "#1a1410",
+  "categories": ["games"],
+  "icons": [
+    { "src": "mesa-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "mesa-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "mesa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
