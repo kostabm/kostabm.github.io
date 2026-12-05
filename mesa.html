@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="app/mesa.webmanifest"><meta name="theme-color" content="#1a1410"><link rel="apple-touch-icon" href="app/mesa-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mesa Run">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mesa Run</title>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700&display=swap" rel="stylesheet">
@@ -40,7 +41,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-acti
 input{-webkit-user-select:text;user-select:text}
 body.touch .kb,body:not(.touch) .tch{display:none}
 body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:10px;right:auto;font-size:15px;padding:4px 10px}
-#fs{display:none}body.touch #fs.ok{display:block}
+#fs{display:none}body.touch #fs.ok{display:block}#vrb{display:none}#vrb.ok{display:block}body.app #ins{display:none}body:not(.pad) .gp{display:none}#pi ol{text-align:left;margin:8px auto;max-width:460px;line-height:1.5}
 
 #ov{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,8,6,.35),rgba(10,8,6,.7));text-align:center}
 #ov>div{background:var(--box);border:1px solid rgba(255,255,255,.1);padding:22px 26px;border-radius:12px;width:min(460px,88vw);max-height:90%;overflow:auto;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -98,13 +99,14 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
 <div id="ov">
  <div id="pm">
   <h1 id="ot"></h1><p id="od"></p><div id="sel"></div>
-  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button></div>
+  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button><button class="big alt" id="vrb">Play in VR</button><button class="big alt" id="ins">Download app</button></div>
   <dl id="dl">
   <dt class="kb">W or Up</dt><dd class="kb">Accelerate</dd>
   <dt class="kb">S or Down</dt><dd class="kb">Brake</dd>
   <dt class="kb">A, D or arrows</dt><dd class="kb">Steer</dd>
   <dt class="kb">Shift, N or Space</dt><dd class="kb">Nitro. Refills slowly, at checkpoints and on close calls with traffic</dd>
   <dt class="kb">Esc</dt><dd class="kb">Back to the menu</dd>
+  <dt class="gp">Controller</dt><dd class="gp">Stick or D-pad steers, RT or A gas, LT or X brake, B, Y or bumpers nitro, Start to race, Select for the menu</dd>
   <dt class="tch">Gas</dt><dd class="tch">Automatic, just steer</dd>
   <dt class="tch">&#9664; &#9654;</dt><dd class="tch">Steer</dd>
   <dt class="tch">BRAKE</dt><dd class="tch">Slow down</dd>
@@ -114,6 +116,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
   <details class="cred"><summary>Car model credits</summary>911 GT3 RS: <a href="https://sketchfab.com/3d-models/porsche-gt3-rs-e738eae819c34d19a31dd066c45e0f3d" target="_blank" rel="noopener">“Porsche GT3 RS”</a> by Black Snow, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Jesko: <a href="https://sketchfab.com/3d-models/2020-koenigsegg-jesko-c657f51fb0db43e38fea172dfa385287" target="_blank" rel="noopener">“2020 Koenigsegg Jesko”</a> by Ddiaz Design, CC BY 4.0 · Huayra R: <a href="https://sketchfab.com/3d-models/2025-pagani-huayra-r-evo-roadster-4950e65962044c8b90d0e1b140ca9868" target="_blank" rel="noopener">“2025 Pagani Huayra R Evo Roadster”</a> by Ddiaz Design, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> · EB110 LM: <a href="https://sketchfab.com/3d-models/1994-bugatti-eb110-lm-a5f120acfb3143fe804b24689115b871" target="_blank" rel="noopener">“1994 Bugatti EB110 LM”</a> by Dave Love, CC BY 4.0. Models compressed for the web and rendered as sprites.</details>
   <a class="back" href="./">Back to Kosta's Games</a>
  </div>
+ <div id="pi" hidden><h2>Download Mesa Run</h2><p id="pit"></p><ol id="pis"></ol><p>Once it is installed it opens like a normal game, full screen, and works offline after you have played it once (online multiplayer still needs internet).</p><div class="btns"><button id="pinow" class="big">Install now</button><button id="pib" class="big alt">Back</button></div></div>
  <div id="pv" hidden><h2>Levels</h2><p id="pvs"></p><div id="lvg"></div><div class="btns"><button id="pvb" class="big alt">Back</button></div></div>
  <div id="pl" hidden>
   <h2>Online multiplayer</h2>
@@ -146,6 +149,7 @@ const RN=Math.random,rn=(a,b)=>a+RN()*(b-a);
 const SL=200,RW=2000,LN=3,CH=1000,CD=1/Math.tan(50*Math.PI/180),PZ=CH*CD,MAXS=SL*60,NMAX=MAXS*1.4,CW=.38,KM=196000;
 const TOUCH0=matchMedia('(pointer:coarse)').matches;let DD=TOUCH0?170:240,touchMode=TOUCH0,TB={l:0,r:0,b:0,n:0};
 let W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
+const GP={ax:0,gas:0,br:0,n:0,act:0,back:0};let XRON=false,gpOld={};
 let nitro=1,nOn=0,tt=0,cnt=0,goT=-9,myFt=0,doneAt=0,seed=1,VG=null,NG=null,uiT=0;
 const K={};
 
@@ -186,16 +190,16 @@ const GL={r:glow('rgba(255,45,25,.95)'),y:glow('rgba(255,205,130,.9)'),b:glow('r
 const MAPS=[
 {n:'Mesa Run',d:'Golden-hour desert highway',sky:['#3c69a6','#c7a78c','#f4cf9a'],sun:[.74,.8,'#fff3d2',1],fog:'#e7c59a',fk:.9,
  gr:['#c19461','#bd905c'],rd:['#4d4b4b','#4a4848'],sh:'#a88b69',lc:'#ece8dc',cc:'#e6c04a',cl:{n:6,a:.45,t:'#fff6e6',b:'#e0ae8c',fl:.45},
- lay:[{k:'mesa',top:'#cf9774',bot:'#e9c29a',h:.16,fl:.55},{k:'mesa',top:'#a25f42',bot:'#cf9468',h:.105,fl:.62},{k:'scrub',top:'#8f6a45',bot:'#c49a68',h:.045}],shd:[.95,-.42,.34],grade:['#ff9b45',.1],pc2:['#a57a4c','#d9bb8c','#b58a5a'],props:'desert',cm:4,hm:20,ln:1,pc:14,cars:60},
+ lay:[{k:'mesa',top:'#cf9774',bot:'#e9c29a',h:.16,fl:.55},{k:'mesa',top:'#a25f42',bot:'#cf9468',h:.105,fl:.62},{k:'scrub',top:'#8f6a45',bot:'#c49a68',h:.045}],shd:[.95,-.42,.34],grade:['#ff9b45',.1],pc2:['#a57a4c','#d9bb8c','#b58a5a'],mir:['#c9d3df',.5],fx:'birds',dust:'#c9a273',props:'desert',cm:4,hm:20,ln:1,pc:14,cars:60},
 {n:'Pine Pass',d:'Twisting mountain forest road',sky:['#4a82c4','#9bbfe1','#d7e5ee'],sun:[.22,.3,'#fffdf2',.6],fog:'#c3d2d9',fk:1,
  gr:['#4b6930','#48662e'],rd:['#404144','#3d3e41'],sh:'#878070',lc:'#f0f0ec',cc:'#e3bd3f',cl:{n:13,a:.9,t:'#ffffff',b:'#b4c2d0',fl:1},
- lay:[{k:'peak',top:'#6a83a1',bot:'#aabdcc',h:.27},{k:'forest',top:'#34553f',bot:'#8aa3a8',h:.15},{k:'forest',top:'#1a2f19',bot:'#4c6942',h:.085}],shd:[-.75,-.38,.3],grade:['#3f8a5a',.07],pc2:['#3e5a26','#6b5a3f','#5a7a33'],props:'pine',cm:6,hm:26,ln:.8,pc:18,cars:60},
+ lay:[{k:'peak',top:'#6a83a1',bot:'#aabdcc',h:.27},{k:'forest',top:'#34553f',bot:'#8aa3a8',h:.15},{k:'forest',top:'#1a2f19',bot:'#4c6942',h:.085}],shd:[-.75,-.38,.3],grade:['#3f8a5a',.07],pc2:['#3e5a26','#6b5a3f','#5a7a33'],mir:['#b9c8d6',.12],fx:'rays',dust:'#5a4a35',props:'pine',cm:6,hm:26,ln:.8,pc:18,cars:60},
 {n:'Frostline',d:'Long snowy alpine climbs',sky:['#6a8fbe','#b8cce2','#eef3f8'],sun:[.6,.42,'#ffffff',.55],fog:'#e3eaf1',fk:1.1,
  gr:['#eef3f8','#eaeff5'],rd:['#5b5e64','#585b61'],sh:'#b5bbc3',lc:'#eaeef2',cc:'#e0bb3c',cl:{n:10,a:.75,t:'#ffffff',b:'#c0ccda',fl:.8},
- lay:[{k:'snow',top:'#73859f',bot:'#c9d6e3',h:.31},{k:'snow',top:'#94a5b9',bot:'#dfe7ef',h:.14},{k:'forest',top:'#263a2e',bot:'#dfe7ee',h:.06,sn:1}],shd:[.4,-.5,.22],grade:['#7fb0ff',.08],pc2:['#d3dce7','#c6d0dc','#9aa3ae'],props:'frost',cm:3,hm:34,ln:1.4,pc:12,cars:45},
+ lay:[{k:'snow',top:'#73859f',bot:'#c9d6e3',h:.31},{k:'snow',top:'#94a5b9',bot:'#dfe7ef',h:.14},{k:'forest',top:'#263a2e',bot:'#dfe7ee',h:.06,sn:1}],shd:[.4,-.5,.22],grade:['#7fb0ff',.08],pc2:['#d3dce7','#c6d0dc','#9aa3ae'],mir:['#dfe8f2',.22],fx:'snow',dust:'#f4f8fc',props:'frost',cm:3,hm:34,ln:1.4,pc:12,cars:45},
 {n:'Night Run',d:'Fast city outskirts after dark',sky:['#020309','#0a0f2a','#3a2c4e'],sun:[.2,.28,'#e8ecff',.3],moon:1,stars:1,night:1,fog:'#1b1930',fk:.95,
  gr:['#0d110f','#0c100e'],rd:['#25262b','#232428'],sh:'#1d1e22',lc:'#bdbdb0',cc:'#a98d38',cl:{n:0},
- lay:[{k:'hill',top:'#080a15',bot:'#1b1930',h:.07},{k:'city',h:.21}],grade:['#2f4fa8',.14],pc2:['#0a0e0c','#111613','#16130f'],props:'city',cm:5,hm:12,ln:1.2,pc:14,cars:80}];
+ lay:[{k:'hill',top:'#080a15',bot:'#1b1930',h:.07},{k:'city',h:.21}],grade:['#2f4fa8',.14],pc2:['#0a0e0c','#111613','#16130f'],mir:['#4a5070',.18],wet:1,props:'city',cm:5,hm:12,ln:1.2,pc:14,cars:80}];
 const MODES=[{n:'Rival Run',d:'Beat the clock and the teal rival to each checkpoint',t:40,rv:1},
 {n:'Time Attack',d:'Beat the clock, no rival',t:40,rv:0},
 {n:'Grand Prix',d:'Beat the rival over 4 km',t:0,rv:1,goal:4,rs:.9},
@@ -356,6 +360,7 @@ function drawModelCar(x,y,w,im,o){const dw=w*im.wm/im.wid,dh=dw*im.height/im.wid
 function drawCar(x,y,w,col,t,o){
  if(o.m!=null&&window.CARGL){const mm=MODELS[o.m],sp=CARGL.get(o.m,mm.fixed||col,o.a||0,o.hi);if(sp){drawModelCar(x,y,w,sp,o);return}}
  const im=carImg(col,t,M.night,o.hi),s=w/200;
+ if(M.wet&&w>10){const ga=ctx.globalAlpha;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=ga*(o.br?.45:.25);for(const[gx]of im.gl){const cx=x+gx*s;ctx.drawImage(GL.r,cx-w*.07,y-w*.02,w*.14,w*.45)}ctx.globalAlpha=ga;ctx.globalCompositeOperation='source-over'}
  ctx.drawImage(im,x-120*s,y-232*s,240*s,240*s);
  if(o.br||M.night){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*(o.br?1:.7);ctx.drawImage(im.lit,x-120*s,y-232*s,240*s,240*s);
   if(w>10){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=ga*(o.br?.85:.45);for(const[gx,gy,r]of im.gl){const cx=x+gx*s,cy=y+gy*s,rad=r*(o.br?1.4:1)*s;ctx.drawImage(GL.r,cx-rad,cy-rad,rad*2,rad*2)}ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=ga}
@@ -406,8 +411,9 @@ function build(){srand(seed);segs.length=0;road(25,25,25,0,0);
  for(let k=0;k<M.pc;k++)road(20+R(20),(20+R(60))*M.ln|0,20+R(20),(R(2*M.cm+1)-M.cm)*(R(3)?1:0),(R(2*M.hm+1)-M.hm)*(R(3)?1:0));
  road(30,30,30,0,-ly()/SL);
  N=segs.length;L=N*SL;props()}
-function props(){const P=M.props,side=()=>rng()<.5?-1:1;let gv=0,apN=0,apL=0;
+function props(){const P=M.props,side=()=>rng()<.5?-1:1;let gv=0,apN=0,apL=0,skN=0,skL=0;
  for(const s of segs){const i=s.i;gv=Math.max(-.05,Math.min(.05,gv+rr(-.012,.012)));s.gv=gv;const ac=Math.abs(s.c);
+  if(skN>0){skN--;skL+=rr(-.05,.05);s.sk=skL;s.sk2=skL+rr(-.03,.03)}else if(rng()<.01){skN=R(6)+3;skL=rr(-.8,.8)}
   if(apN>0){apN--;s.ap=apL}else if(rng()<.012){apN=R(10)+5;apL=[-.66,0,.66][R(3)]}
   for(let q=0;q<2;q++)if(rng()<.35){const ws=rr(.6,2.8);s.sp.push({k:'patch',o:side()*(1.4+ws/2+rr(0,7)),ws,c:pick(M.pc2)})}
   if(P!='city'&&i%4==0&&!(Math.abs(s.c)>=2&&P!='desert')){s.sp.push({k:'post',o:-1.22});s.sp.push({k:'post',o:1.22})}
@@ -468,9 +474,11 @@ function drawSeg(s,f){const a=s.p1,b=s.p2,k=s.col,x1=a.sx,y1=a.sy+1,w1=a.sw,x2=b
  poly(x1-w1*.955-e1,y1,x1-w1*.955+e1,y1,x2-w2*.955+e2,y2,x2-w2*.955-e2,y2,mix(M.ccC,F,f));
  poly(x1+w1*.955-e1,y1,x1+w1*.955+e1,y1,x2+w2*.955+e2,y2,x2+w2*.955-e2,y2,lc);
  if(s.i%6<2)for(const lo of[-1/3,1/3]){const c1=x1+w1*lo,c2=x2+w2*lo;poly(c1-e1*.9,y1,c1+e1*.9,y1,c2+e2*.9,y2,c2-e2*.9,y2,lc)}
+ if(M.mir&&s.mn>12){const a=M.mir[1]*Math.min(1,(s.mn-12)/110)*(1-f*.6);if(a>.01){const ga=ctx.globalAlpha;ctx.globalAlpha=ga*a;poly(x1-w1,y1,x1+w1,y1,x2+w2,y2,x2-w2,y2,M.mir[0]);ctx.globalAlpha=ga}}
  if(w1>12){if(s.i%2){const gc2=mix(mixA(M.shC,[0,0,0],.22),F,f);for(const sd of[-1,1])poly(x1+sd*w1*1.015,y1,x1+sd*w1*1.09,y1,x2+sd*w2*1.09,y2,x2+sd*w2*1.015,y2,gc2)}
   if(s.ap!=null){const lo=s.ap,dc=mix(mixA(M.rdC[k],[0,0,0],.16),F,f);poly(x1+w1*(lo-.31),y1,x1+w1*(lo+.31),y1,x2+w2*(lo+.31),y2,x2+w2*(lo-.31),y2,dc)}
-  if(s.i%13==0){const t=Math.max(1,(y1-y2)*.18),cc=mix(mixA(M.rdC[k],[0,0,0],.35),F,f);ctx.fillStyle=cc;ctx.beginPath();ctx.moveTo(x1-w1*.96,y1-t);ctx.lineTo(x1-w1*.2,y1-t*1.6);ctx.lineTo(x1+w1*.5,y1-t*.6);ctx.lineTo(x1+w1*.96,y1-t*1.2);ctx.lineTo(x1+w1*.96,y1);ctx.lineTo(x1-w1*.96,y1);ctx.fill()}
+  if(s.sk!=null&&w1>8){const dc=mix(mixA(M.rdC[k],[0,0,0],.42),F,f),q=s.sk,q2=s.sk2,tw=.018;for(const d of[-.17,.17])poly(x1+w1*(q+d-tw),y1,x1+w1*(q+d+tw),y1,x2+w2*(q2+d+tw),y2,x2+w2*(q2+d-tw),y2,dc)}
+  if(s.i%13==0){const t=Math.max(1,(y1-y2)*.18),cc=mix(mixA(M.rdC[k],[0,0,0],.24),F,f);ctx.fillStyle=cc;ctx.beginPath();ctx.moveTo(x1-w1*.96,y1-t);ctx.lineTo(x1-w1*.2,y1-t*1.6);ctx.lineTo(x1+w1*.5,y1-t*.6);ctx.lineTo(x1+w1*.96,y1-t*1.2);ctx.lineTo(x1+w1*.96,y1);ctx.lineTo(x1-w1*.96,y1);ctx.fill()}
   if(s.i%4==0&&w1>30){const cs=Math.max(1.5,w1*.012);for(const lo of[-1/3,1/3]){const cx=x1+w1*lo;ctx.fillStyle=M.night?'#fff2c8':'#e8e6dc';ctx.fillRect(cx-cs,y1-cs*1.2,cs*2,cs*.9)}
    if(M.night&&w1>40){ctx.globalCompositeOperation='lighter';const ga=ctx.globalAlpha;ctx.globalAlpha=ga*.5*(1-f);for(const lo of[-1/3,1/3]){const cx=x1+w1*lo,r=w1*.05;ctx.drawImage(GL.y,cx-r,y1-r*.7,r*2,r*1.2)}ctx.globalAlpha=ga;ctx.globalCompositeOperation='source-over'}}}}
 function sil(im){if(!im._sil)im._sil=mk(im.width,im.height,g=>{g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,im.width,im.height)});return im._sil}
@@ -490,7 +498,8 @@ function drawProp(s,p){const sw=s.p1.sw,x=s.p1.sx+sw*p.o,y=s.p1.sy;
  else if(p.k=='mark'){const h=sw*.65,t=Math.max(1,sw*.022);ctx.fillStyle='#e8590c';ctx.fillRect(x-t/2,y-h,t,h);ctx.fillStyle='#111';for(let i=0;i<3;i++)ctx.fillRect(x-t/2,y-h+h*(.1+i*.12),t,h*.05)}
  else if(p.k=='lamp'){const h=sw*2.3,t=Math.max(1,sw*.03),dir=p.o<0?1:-1,hx2=x+dir*sw*.45,hy=y-h;
   ctx.fillStyle='#3d424c';ctx.fillRect(x-t/2,hy,t,h);ctx.fillRect(Math.min(x,hx2),hy,Math.abs(hx2-x),t);ctx.fillStyle='#ffe7b0';ctx.fillRect(hx2-sw*.08,hy,sw*.16,t*1.4);
-  if(M.night){ctx.globalCompositeOperation='lighter';const ga=ctx.globalAlpha;ctx.globalAlpha=ga*.9;ctx.drawImage(GL.y,hx2-sw*.4,hy-sw*.3,sw*.8,sw*.8);ctx.globalAlpha=ga*.45;ctx.drawImage(GL.s,hx2-sw*.9,y-sw*.2,sw*1.8,sw*.36);ctx.globalAlpha=ga;ctx.globalCompositeOperation='source-over'}}}
+  if(M.night){ctx.globalCompositeOperation='lighter';const ga=ctx.globalAlpha;ctx.globalAlpha=ga*.9;ctx.drawImage(GL.y,hx2-sw*.4,hy-sw*.3,sw*.8,sw*.8);ctx.globalAlpha=ga*.45;ctx.drawImage(GL.s,hx2-sw*.9,y-sw*.2,sw*1.8,sw*.36);
+   if(M.wet){const rx=s.p1.sx+sw*(p.o<0?-.82:.82);ctx.globalAlpha=ga*.32;ctx.drawImage(GL.y,rx-sw*.09,y-sw*.05,sw*.18,sw*.75)}ctx.globalAlpha=ga;ctx.globalCompositeOperation='source-over'}}}
 function drawRail(s){for(const sd of[-1,1]){const a=s.p1,b=s.p2,x1=a.sx+a.sw*1.2*sd,x2=b.sx+b.sw*1.2*sd,h1=a.sw*.12,h2=b.sw*.12;
  poly(x1,a.sy-h1*.5,x2,b.sy-h2*.5,x2,b.sy-h2,x1,a.sy-h1,M.night?'#4a4e56':'#c4c9cf');poly(x1,a.sy-h1*.5,x2,b.sy-h2*.5,x2,b.sy-h2*.62,x1,a.sy-h1*.62,M.night?'#2c2f36':'#7d838a');
  if(s.i%2==0){const t=Math.max(1,a.sw*.025);ctx.fillStyle=M.night?'#26282e':'#6b7077';ctx.fillRect(x1-t/2,a.sy-h1,t,h1)}}}
@@ -517,7 +526,7 @@ function render(){
  let maxy=H,x=0,dx=-(bs.c*bp);
  for(let n=0;n<DD;n++){const s=segs[(bs.i+n)%N],cz=position-(s.i<bs.i?L:0);
   proj(s.p1,playerX*RW-x,py+CH,cz);proj(s.p2,playerX*RW-x-dx,py+CH,cz);
-  x+=dx;dx+=s.c;s.clip=maxy;s.fog=fogAt(n);
+  x+=dx;dx+=s.c;s.clip=maxy;s.fog=fogAt(n);s.mn=n;
   if(s.p1.cz<=CD||s.p2.sy>=s.p1.sy||s.p2.sy>=maxy)continue;
   drawSeg(s,s.fog);maxy=s.p1.sy}
  // remote drivers, bucketed by segment
@@ -533,26 +542,55 @@ function render(){
  // player
  const sp=speed/MAXS,pw=Math.min(W*(W<H?.38:.24),300),off=playerX<-1.13||playerX>1.13,bn=(off?1.6:.35)*Math.min(sp,1.2)*Math.sin(clk*38);
  if(M.night){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.32;ctx.drawImage(GL.s,W/2-W*.42,H*.52,W*.84,H*.42);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- ctx.save();ctx.translate(W/2,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95)+bn);drawCar(0,0,pw,myCol,'sports',{hi:1,m:myCar,a:-st*.14*Math.min(sp*2,1),br:(K.ArrowDown||K.KeyS||TB.b||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
+ ctx.save();ctx.translate(W/2,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95)+bn);drawCar(0,0,pw,myCol,'sports',{hi:1,m:myCar,a:-st*.14*Math.min(sp*2,1),br:(K.ArrowDown||K.KeyS||TB.b||GP.br||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
+ fxCar(pw,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95));
  // speed + nitro effects
  if(sp>.85||nOn){const k=nOn?1:(sp-.85)*2,cx=W/2,cy=H*.48,m=Math.max(W,H);ctx.strokeStyle=nOn?'rgba(200,235,255,.28)':'rgba(255,255,255,.12)';ctx.lineWidth=nOn?2:1.2;ctx.beginPath();
   for(let i=0;i<(nOn?46:20)*k;i++){const an=RN()*6.283,r0=m*rn(.32,.5),r1=r0+m*rn(.08,.25);ctx.moveTo(cx+Math.cos(an)*r0,cy+Math.sin(an)*r0*.7);ctx.lineTo(cx+Math.cos(an)*r1,cy+Math.sin(an)*r1*.7)}ctx.stroke()}
  if(nOn&&NG){ctx.fillStyle=NG;ctx.fillRect(0,0,W,H)}
  if(!M.night){const[sx,sy]=M.sun;ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.12*M.sun[3];ctx.drawImage(GL.s,W*sx-H*.9,H/2*sy-H*.9,H*1.8,H*1.8);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
  if(M.grade){ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=M.grade[1]*2.2;ctx.fillStyle=M.grade[0];ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
- if(VG){ctx.fillStyle=VG;ctx.fillRect(-20,-20,W+40,H+40)}}
+ weather(hz);
+ if(VG){ctx.fillStyle=VG;ctx.fillRect(-20,-20,W+40,H+40)}
+ if(XRON)vrHud()}
+/* weather + particles */
+const PT=[],FL=[];let lastFx=0;
+function fxCar(pw,cy){const dt=Math.min(.05,clk-lastFx);lastFx=clk;const off=playerX<-1.1||playerX>1.1,sp=speed/MAXS,brk=(K.ArrowDown||K.KeyS||TB.b||GP.br)&&state=='play';
+ const mx=touchMode?60:140;
+ if(state=='play'&&PT.length<mx){if(off&&sp>.15&&M.dust)for(let i=0;i<3;i++)PT.push({x:W/2+(RN()<.5?-1:1)*pw*rn(.25,.45),y:cy-pw*.05,vx:rn(-1,1)*pw*.6,vy:-rn(.2,.6)*pw,r:pw*rn(.05,.1),g:pw*.9,a:.5,c:M.dust,l:rn(.5,.9),t:0});
+  if(brk&&sp>.5&&!M.night)for(let i=0;i<2;i++)PT.push({x:W/2+(RN()<.5?-1:1)*pw*rn(.28,.4),y:cy-pw*.04,vx:rn(-.3,.3)*pw,vy:-rn(.05,.25)*pw,r:pw*rn(.05,.08),g:0,a:.25,c:'#e6e6e6',l:rn(.4,.8),t:0})}
+ for(let i=PT.length-1;i>=0;i--){const q=PT[i];q.t+=dt;if(q.t>q.l){PT.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=q.g*dt;q.r+=pw*.35*dt;
+  ctx.globalAlpha=q.a*(1-q.t/q.l);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill()}ctx.globalAlpha=1}
+function weather(hz){const fx=M.fx,sp=Math.min(speed/MAXS,1.3),t=clk;
+ if(fx=='snow'){const n=touchMode?110:230;while(FL.length<n)FL.push({x:RN(),y:RN(),z:rn(.2,1)});ctx.fillStyle='#fff';
+  for(const f of FL){f.y+=(.0016+.004*f.z)*(1+sp*1.5);f.x+=Math.sin(t*1.3+f.z*9)*.0007+(f.x-.5)*.012*sp*f.z-st*.004*sp;
+   if(f.y>1||f.x<-.05||f.x>1.05){f.y=RN()*.3-.05;f.x=RN();f.z=rn(.2,1)}const r=1+f.z*2.4;ctx.globalAlpha=.35+f.z*.5;ctx.fillRect(f.x*W-r/2,f.y*H-r/2,r,r)}ctx.globalAlpha=1}
+ else if(fx=='birds'){ctx.strokeStyle='rgba(40,30,30,.55)';ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<7;i++){const bx=((i*97+t*14-skyA*.3)%(W*1.4)+W*1.4)%(W*1.4)-W*.2,by=hz*(.3+.06*Math.sin(i*2.1))+Math.sin(t*.7+i)*6,wf=Math.sin(t*8+i*1.7)*3,sz=5+i%3*1.5;ctx.moveTo(bx-sz,by-wf);ctx.quadraticCurveTo(bx-sz*.4,by-wf*.2-2,bx,by);ctx.quadraticCurveTo(bx+sz*.4,by-wf*.2-2,bx+sz,by-wf)}ctx.stroke()}
+ else if(fx=='rays'){const[sx,sy]=M.sun,X=W*sx,Y=hz*sy;ctx.globalCompositeOperation='lighter';const rg=ctx.createRadialGradient(X,Y,0,X,Y,H*.75);rg.addColorStop(0,'rgba(255,250,225,.09)');rg.addColorStop(1,'rgba(255,250,225,0)');ctx.fillStyle=rg;
+  for(let i=0;i<5;i++){const a=.35+i*.22+Math.sin(t*.15+i)*.04,w=.05+.03*(i%2);ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+Math.cos(a-w)*H*2,Y+Math.sin(a-w)*H*2);ctx.lineTo(X+Math.cos(a+w)*H*2,Y+Math.sin(a+w)*H*2);ctx.fill()}ctx.globalCompositeOperation='source-over'}}
+function vrHud(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='left';const box=(x,y,w,h)=>{ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill()};
+ ctx.font='700 34px Arial,sans-serif';box(16,16,190,70);ctx.fillStyle='#fff';ctx.fillText($('spn').textContent+' km/h',30,58);ctx.fillStyle='#2a8cff';ctx.fillRect(30,68,160*nitro,6);
+ box(W/2-80,16,160,56);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText($('tmn').textContent+' s',W/2,56);
+ box(W-226,16,210,56);ctx.fillStyle='#fff';ctx.fillText($('dsn').textContent+' '+$('dsl').textContent,W-121,56);
+ const ri=$('rvl').textContent;if(ri){ctx.font='700 22px Arial,sans-serif';ctx.fillStyle='#ffd23f';ctx.fillText(ri,W/2,96)}
+ if($('cd').style.display=='block'){ctx.font='700 140px Arial,sans-serif';ctx.fillText($('cd').textContent,W/2,H*.4)}
+ if($('toast').style.display=='block'){ctx.font='700 26px Arial,sans-serif';const tw=ctx.measureText($('toast').textContent).width+40;box(W/2-tw/2,H*.2-34,tw,48);ctx.fillStyle='#fff';ctx.fillText($('toast').textContent,W/2,H*.2)}
+ if($('ov').style.display!='none'){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='700 56px Arial,sans-serif';ctx.fillText($('pm').hidden?'Mesa Run':$('ot').textContent,W/2,H*.32);
+  ctx.font='26px Arial,sans-serif';const d=$('pm').hidden?'':$('od').textContent;let line='',y=H*.42;for(const w of d.split(' ')){if(ctx.measureText(line+w).width>W*.8){ctx.fillText(line,W/2,y);y+=34;line=''}line+=w+' '}ctx.fillText(line,W/2,y);
+  ctx.font='700 30px Arial,sans-serif';ctx.fillStyle='#ffd23f';ctx.fillText('Press A or the right trigger to race',W/2,H*.66);
+  ctx.font='22px Arial,sans-serif';ctx.fillStyle='#ddd';ctx.fillText('Right trigger gas · left trigger brake · grip nitro · thumbstick steers · B for the menu',W/2,H*.74);ctx.fillText('Map: '+M.n+'. Take off the headset to change map, car or mode.',W/2,H*.8)}}
 
 /* game */
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tmo);tmo=setTimeout(()=>e.style.display='none',1800)}
 function update(dt){
  const ps=find(position+PZ);
- let gas=K.ArrowUp||K.KeyW,br=K.ArrowDown||K.KeyS,l=K.ArrowLeft||K.KeyA,r=K.ArrowRight||K.KeyD;
+ let gas=K.ArrowUp||K.KeyW||GP.gas,br=K.ArrowDown||K.KeyS||GP.br,l=K.ArrowLeft||K.KeyA,r=K.ArrowRight||K.KeyD;
  if(TP){gas=1;if(TP.y>H*.82){gas=0;br=1}else if(TP.x<W*.35)l=1;else if(TP.x>W*.65)r=1}
  if(touchMode){l=l||TB.l;r=r||TB.r;br=br||TB.b;gas=!br}
- const want=K.ShiftLeft||K.ShiftRight||K.KeyN||K.Space||TN||TB.n;
+ const want=K.ShiftLeft||K.ShiftRight||K.KeyN||K.Space||TN||TB.n||GP.n;
  nOn=want&&nitro>.005&&!br?1:0;
  if(nOn){nitro=Math.max(0,nitro-dt*.3);gas=1}else nitro=Math.min(1,nitro+dt*.04);
- st=(r?1:0)-(l?1:0);
+ st=(r?1:0)-(l?1:0);if(GP.ax)st=GP.ax;
  position=inc(position,dt*speed,L);dist+=dt*speed;
  const sp=Math.min(speed/MAXS,1.2),dx=dt*2*Math.min(sp,1);playerX+=st*dx-dx*sp*ps.c*.3;
  const top=nOn?NMAX:MAXS;
@@ -590,7 +628,7 @@ function hud(){$('spn').textContent=Math.round(speed/MAXS*220);$('nf').style.wid
    renderRoom()}}
  else{$('plist').style.display='none';const g=Math.round((rd+SL*3-dist)/KM*1000);e.textContent=state=='title'?'':!rv?(MD.lv!=null?(MD.cr!=null?'Crashes '+crashes+' / '+MD.cr:'Level '+(MD.lv+1)):''):g>0?'Rival +'+g+' m':'Lead '+(-g)+' m';e.className=g>0?'ah':''}
  const cd=$('cd');if(state=='count'){cd.style.display='block';cd.textContent=Math.ceil(cnt)}else if(clk-goT<.7&&state=='play'){cd.style.display='block';cd.textContent='GO!'}else cd.style.display='none'}
-function panel(id){for(const p of['pm','pl','pr','pv'])$(p).hidden=p!==id;$('ov').style.display='grid';ovAt=performance.now()}
+function panel(id){for(const p of['pm','pl','pr','pv','pi'])$(p).hidden=p!==id;$('ov').style.display='grid';ovAt=performance.now()}
 function showOv(t,d,b,k){$('ot').textContent=t;$('od').textContent=d;$('go').textContent=b;$('dl').style.display=k?'grid':'none';$('sel').style.display='';panel('pm');selUI()}
 function start(slot,cd){slot=slot||0;build();resetCars();const row=slot/3|0;
  position=inc(0,-row*SL*2,L);dist=-row*SL*2;speed=0;playerX=[0,-.66,.66][slot%3];timeLeft=MD.t;el=0;nextCp=KM*.8;skyA=skyB=0;shake=0;nitro=MP?.5:1;nOn=0;myFt=0;
@@ -735,11 +773,24 @@ fsb.onclick=()=>{const d=document.documentElement,inF=document.fullscreenElement
  if(inF){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}};
 document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fullscreenElement?'Exit full screen':'Full screen';setTimeout(rs,100)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null}});
-function rs(){const w=$('w');W=w.clientWidth;H=w.clientHeight;dpr=Math.min(devicePixelRatio||1,TOUCH0?1.5:2);cv.width=W*dpr;cv.height=H*dpr;
+function rs(){const w=$('w');W=w.clientWidth;H=w.clientHeight;dpr=Math.min(devicePixelRatio||1,TOUCH0?1.5:2);if(XRON){W=1280;H=720;dpr=1.5}cv.width=W*dpr;cv.height=H*dpr;
  VG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.78);VG.addColorStop(0,'rgba(0,0,0,0)');VG.addColorStop(1,'rgba(0,0,0,.42)');
  NG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.3,W/2,H*.5,Math.max(W,H)*.7);NG.addColorStop(0,'rgba(60,150,255,0)');NG.addColorStop(1,'rgba(60,150,255,.22)')}
 addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,200));rs();
-function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1e3,1/30);last=t;clk+=dt;
+function pads(){let ax=0,gas=0,br=0,n=0,act=0,back=0,any=0;
+ const ps=navigator.getGamepads?navigator.getGamepads():[];
+ for(const p of ps){if(!p||!p.connected||p.mapping=='xr-standard')continue;const b=i=>p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.35)?1:0;
+  let x=p.axes[0]||0;if(Math.abs(x)<.18)x=0;else x=Math.sign(x)*Math.min(1,(Math.abs(x)-.18)/.7);if(b(14))x=-1;if(b(15))x=1;if(x)ax=x;
+  if(b(7)||b(0)||b(12))gas=1;if(b(6)||b(2)||b(13))br=1;if(b(1)||b(3)||b(4)||b(5))n=1;if(b(9)||b(0))act=1;if(b(8))back=1;
+  if(x||p.buttons.some(q=>q.pressed))any=1}
+ const X=window.GPX;if(XRON&&X){if(X.ax)ax=X.ax;gas|=X.gas;br|=X.br;n|=X.n;act|=X.act;back|=X.back}
+ if(any&&!document.body.classList.contains('pad')){document.body.classList.add('pad');if(touchMode){touchMode=false;document.body.classList.remove('touch')}}
+ Object.assign(GP,{ax,gas,br,n,act,back});
+ if(act&&!gpOld.act&&(state=='title'||state=='over')&&!$('pm').hidden&&$('ov').style.display!='none'&&performance.now()-ovAt>500)(goAct||startSolo)();
+ if(back&&!gpOld.back&&(state=='play'||state=='count'||state=='done'))leaveRace();
+ gpOld={act,back}}
+function loop(t){if(XRON)return;requestAnimationFrame(loop);frame(t)}
+function frame(t){const dt=Math.max(0,Math.min((t-last)/1e3,1/30));last=t;clk+=dt;pads();
  if(state=='play'){update(dt);aiRival(dt);moveCars(dt)}
  else if(state=='count'){cnt-=dt;if(cnt<=0){state='play';goT=clk}}
  else if(state!='over')demo(dt);
@@ -750,6 +801,20 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1e3,1/30
 makeSprites();
 menu();
 requestAnimationFrame(loop);
+window.MRX={frame,xr(on){XRON=on;rs();if(!on){last=performance.now();requestAnimationFrame(loop)}else if(state=='title'||state=='over')$('ov').style.display='grid'}};
+/* installable app */
+{let ip=null;const sa=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;if(sa)document.body.classList.add('app');
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('mesa-sw.js',{scope:'./mesa'}).catch(e=>console.warn('sw',e));
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});addEventListener('appinstalled',()=>{ip=null;document.body.classList.add('app')});
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),
+  steps=ios?['Open this page in Safari.','Tap the Share button (the square with an arrow).','Tap <b>Add to Home Screen</b>, then <b>Add</b>.']
+  :/Android/.test(ua)?['Open the browser menu (⋮).','Tap <b>Install app</b> or <b>Add to Home screen</b>.']
+  :/OculusBrowser|Quest|Pico/.test(ua)?['Open the browser menu (⋮ or …).','Pick <b>Install</b> or <b>Add to library</b>. You can also press <b>Play in VR</b> to race on a giant screen.']
+  :/Safari/.test(ua)&&!/Chrome|Edg/.test(ua)?['In Safari on a Mac, open the <b>File</b> menu.','Pick <b>Add to Dock</b>.']
+  :['In Chrome or Edge, click the install icon at the right end of the address bar,','or open the browser menu and pick <b>Install Mesa Run</b> (Edge: <b>Apps → Install this site as an app</b>).','On Xbox, Steam Deck and other consoles, open this page in the browser and plug in a controller.'];
+ $('ins').onclick=async()=>{if(ip){ip.prompt();const r=await ip.userChoice;ip=null;if(r.outcome=='accepted')toast('Installing Mesa Run');return}
+  $('pit').textContent=ios?'On iPhone and iPad:':'To install Mesa Run on this device:';$('pis').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('');$('pinow').style.display=ip?'':'none';panel('pi')};
+ $('pinow').onclick=()=>$('ins').onclick();$('pib').onclick=()=>panel('pm')}
 </script>
 <script type="module">
 // Renders the 3D car models (shared with Drift King) into 2D sprites for the road.
@@ -803,6 +868,32 @@ window.CARGL={
  clear(){cache.clear();fb.clear();pending.clear();queue.length=0},
  load,ready:i=>MD[i]&&MD[i].st==='ok'};
 load(MR.first());
+</script>
+<script type="module">
+// VR: play on a giant curved screen inside a headset (WebXR, e.g. Meta Quest, Pico, Vision Pro, PC VR in Chrome/Edge).
+const vb=document.getElementById('vrb');let V=null,sess=null;
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)vb.classList.add('ok')}).catch(()=>{});
+async function setup(){if(V)return V;const THREE=await import('three'),cv=document.getElementById('c');
+ const r=new THREE.WebGLRenderer({antialias:true});r.xr.enabled=true;r.xr.setReferenceSpaceType('local');r.outputColorSpace=THREE.SRGBColorSpace;r.domElement.style.display='none';document.body.appendChild(r.domElement);
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(70,1,.05,100);sc.background=new THREE.Color(0x07080d);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.wrapS=THREE.RepeatWrapping;tex.repeat.x=-1;tex.offset.x=1;
+ const rad=3,h=2.3,w=h*16/9,th=w/rad,scr=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,64,1,true,Math.PI-th/2,th),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide}));
+ const rig=new THREE.Group();rig.add(scr);sc.add(rig);
+ // a dark room with a soft glow under the screen so it does not float in a void
+ const fl=new THREE.Mesh(new THREE.CircleGeometry(9,48),new THREE.MeshBasicMaterial({color:0x0c0d12}));fl.rotation.x=-Math.PI/2;fl.position.y=-1.3;rig.add(fl);
+ const gw=new THREE.Mesh(new THREE.PlaneGeometry(w*1.1,2.2),new THREE.MeshBasicMaterial({color:0x2a3550,transparent:true,opacity:.35}));gw.rotation.x=-Math.PI/2;gw.position.set(0,-1.29,-2.2);rig.add(gw);
+ let placed=false;const out={};
+ function poll(){const X={ax:0,gas:0,br:0,n:0,act:0,back:0};if(sess)for(const s of sess.inputSources){const g=s.gamepad;if(!g)continue;const b=i=>g.buttons[i]?g.buttons[i].value>.35||g.buttons[i].pressed:false;
+   let x=g.axes.length>=4?g.axes[2]:g.axes[0]||0;if(Math.abs(x)<.15)x=0;if(x)X.ax=Math.max(-1,Math.min(1,x*1.15));
+   if(s.handedness=='left'){if(b(0))X.br=1}else{if(b(0))X.gas=1}
+   if(b(1))X.n=1;if(b(4)||(s.handedness!='left'&&b(0)))X.act=1;if(b(5))X.back=1}window.GPX=X}
+ let nf=0;out.loop=(t,fr)=>{poll();window.MRX.frame(t);tex.needsUpdate=true;
+  if(!placed&&fr&&++nf>3){const p=r.xr.getCamera().position;rig.position.set(p.x,p.y,p.z);placed=true}r.render(sc,cam)};
+ out.reset=()=>{placed=false;nf=0};out.r=r;V=out;return V}
+vb.onclick=async()=>{if(sess){sess.end();return}
+ try{const v=await setup();sess=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});v.reset();window.MRX.xr(true);await v.r.xr.setSession(sess);v.r.setAnimationLoop(v.loop);vb.textContent='Exit VR';
+  sess.addEventListener('end',()=>{v.r.setAnimationLoop(null);sess=null;window.GPX=null;vb.textContent='Play in VR';window.MRX.xr(false)})}
+ catch(e){console.warn('VR',e);sess=null;window.MRX.xr(false);alert('VR could not start on this device.')}};
 </script>
 </body>
 </html>
