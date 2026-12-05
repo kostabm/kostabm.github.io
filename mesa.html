@@ -163,7 +163,7 @@ const RN=Math.random,rn=(a,b)=>a+RN()*(b-a);
 const SL=200,RW=2000,LN=3,CH=1000,CD=1/Math.tan(50*Math.PI/180),PZ=CH*CD,MAXS=SL*60,NMAX=MAXS*1.4,CW=.38,KM=196000;
 const TOUCH0=matchMedia('(pointer:coarse)').matches;let DD=TOUCH0?170:240,touchMode=TOUCH0,TB={l:0,r:0,b:0,n:0};
 let W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
-let rockT=-9,HELD={},nLock=0,nTap=0,susY=0,susV=0,sAy=0;
+let hdg=0,rockT=-9,HELD={},nLock=0,nTap=0,susY=0,susV=0,sAy=0;
 function nitroTap(){const t=performance.now();if(t-nTap<350&&(state=='play'||state=='count')){nLock=nLock?0:1;nTap=0;toast(nLock?'Nitro locked on. Double-tap again to stop':'Nitro off')}else nTap=t}
 let air=0,pAlt=0,pVy=0,airT=0,airD=0,lastSeg=null,bestAir=0,pitch=0,roll=0,wP=0,wR=0,rotP=0,rotR=0,netP=0,netR=0;
 const GRV=9.81*196,PW=14e6;/* real gravity (196 units per metre) and engine power */
@@ -600,7 +600,7 @@ function render(){
  if(nOn)ctx.translate((RN()-.5)*2,(RN()-.5)*2);
  drawSky(hz);
  ctx.fillStyle=mix(M.grC[0],M.fogC,.9);ctx.fillRect(-20,hz,W+40,hz+22);
- let maxy=H,x=0,dx=-(bs.c*bp);
+ let maxy=H,x=0,dx=-(bs.c*bp)-(state=='play'||state=='done'?hdg*SL*.3:0);
  for(let n=0;n<DD;n++){const s=segs[(bs.i+n)%N],cz=position-(s.i<bs.i?L:0);
   proj(s.p1,playerX*RW-x,py+CH,cz);proj(s.p2,playerX*RW-x-dx,py+CH,cz);
   x+=dx;dx+=s.c;s.clip=maxy;s.fog=fogAt(n);s.mn=n;
@@ -626,7 +626,7 @@ function render(){
  const cyB=(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95);
  if(air){const sy=cyB+(py-gy)/CH*H/2;if(sy<H+pw*.3){const k=Math.max(.25,1-(pAlt-gy)/4000);ctx.globalAlpha=.45*k;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(W/2,sy,pw*.48*k,pw*.09*k,0,0,7);ctx.fill();ctx.globalAlpha=1}}
  ctx.save();ctx.translate(W/2,cyB-lift+(air?0:bn)+susY*pw*.9);
- if(air&&(Math.abs(pitch)>.02||Math.abs(roll)>.02)&&flipCar(pw)){}else drawCar(0,0,pw,myCol,'sports',{hi:1,m:myCar,a:-st*.14*Math.min(sp*2,1),br:(K.ArrowDown||K.KeyS||TB.b||GP.br||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
+ if(air&&(Math.abs(pitch)>.02||Math.abs(roll)>.02)&&flipCar(pw)){}else drawCar(0,0,pw,myCol,'sports',{hi:1,m:myCar,a:-hdg*.9-st*.06,br:(K.ArrowDown||K.KeyS||TB.b||GP.br||(TP&&TP.y>H*.82))&&state=='play',nz:nOn});ctx.restore();
  fxCar(pw,(touchMode&&W<H?H*.95-Math.min(120,H*.14):H*.95));
  // speed + nitro effects
  if(sp>.85||nOn){const k=nOn?1:(sp-.85)*2,cx=W/2,cy=H*.48,m=Math.max(W,H);ctx.strokeStyle=nOn?'rgba(200,235,255,.28)':'rgba(255,255,255,.12)';ctx.lineWidth=nOn?2:1.2;ctx.beginPath();
@@ -678,7 +678,10 @@ function update(dt){
  if(nOn){nitro=Math.max(0,nitro-dt*.3/CS.nit);gas=1}else nitro=Math.min(1,nitro+dt*.04*CS.nit);
  st=(r?1:0)-(l?1:0);if(GP.ax)st=GP.ax;
  position=inc(position,dt*speed,L);dist+=dt*speed;
- const sp=Math.min(speed/MAXS,1.2),dx=dt*2*Math.min(sp,1)*(air?0:1);playerX+=st*dx*CS.grip-(air?Math.min(sp,1)*dt*2:dx)*sp*ps.c*.3;
+ const sp=Math.min(speed/MAXS,1.2),dx=dt*2*Math.min(sp,1)*(air?0:1);/* the car has its own heading: steering turns it, the road bending away does not, and nothing straightens it for you */
+ if(!air)hdg+=st*1.5*Math.sqrt(CS.grip)*Math.min(1,speed/(MAXS*.12))*dt;
+ hdg-=ps.c/SL*(speed*dt/SL)*.5;hdg=Math.max(-1.3,Math.min(1.3,hdg));
+ playerX+=Math.sin(hdg)*speed*dt/RW*.6;
  const top=(nOn?NMAX:MAXS)*CS.top;
  {const ns=find(position+PZ),gy=lerp(ns.p1.wy,ns.p2.wy,((position+PZ)%SL)/SL),slp=q=>(q.p2.wy-q.p1.wy)/SL;
   /* the car leaves the ground when the road drops away faster than gravity can pull it down (ramp lips and fast crests) */
@@ -707,9 +710,9 @@ function update(dt){
   a-=Cd*speed*speed+.015*GRV+(off?.3*GRV/CS.grip:0)+GRV*sl/Math.sqrt(1+sl*sl);speed+=a*dt}
  const pz=position+PZ;
  if(!air)for(let k=-1;k<2;k++){const sg=segs[(find(pz).i+k+N)%N];for(const q of sg.sp)if(q.hit){const dz=wrap(sg.i*SL+SL*.5-pz);
-  if(dz>-SL*.45&&dz<SL*.6&&ovl(playerX,CW*.72,q.o,q.ws*.62)&&speed>MAXS*.03&&clk-rockT>1){rockT=clk;speed*=.12;position=inc(sg.i*SL,-PZ-SL*1.4,L);shake=18;crashes++;toast('Hit a rock!'+(MD.cr!=null?' ('+crashes+')':''));if(navigator.vibrate)navigator.vibrate(70);k=9;break}}}
+  if(dz>-SL*.45&&dz<SL*.6&&ovl(playerX,CW*.72,q.o,q.ws*.62)&&speed>MAXS*.03&&clk-rockT>1){rockT=clk;speed*=.12;hdg=0;position=inc(sg.i*SL,-PZ-SL*1.4,L);shake=18;crashes++;toast('Hit a rock!'+(MD.cr!=null?' ('+crashes+')':''));if(navigator.vibrate)navigator.vibrate(70);k=9;break}}}
  for(const c of(CHT.gh&&!MP||air?[]:cars)){let dz=wrap(c.z-pz);
-  if(dz>-SL*.15&&dz<SL*.75&&speed>c.sp&&ovl(playerX,CW*.72,c.o,CW*.72)){speed=c.sp*.4;position=inc(c.z,-PZ-SL*1.3,L);shake=14;crashes++;toast('Crash!'+(MD.cr!=null?' ('+crashes+')':''));c.pd=0;break}
+  if(dz>-SL*.15&&dz<SL*.75&&speed>c.sp&&ovl(playerX,CW*.72,c.o,CW*.72)){speed=c.sp*.4;hdg*=.3;position=inc(c.z,-PZ-SL*1.3,L);shake=14;crashes++;toast('Crash!'+(MD.cr!=null?' ('+crashes+')':''));c.pd=0;break}
   if(c.pd>0&&dz<=0&&dz>-SL*2&&Math.abs(playerX-c.o)<CW+.3&&speed>MAXS*.55){nitro=Math.min(1,nitro+.12);toast('Close call · +nitro')}
   c.pd=dz}
  if(MP)for(const p of NET.players.values()){if(p.rid!==NET.rid||p.st!=='r'||p.rpos==null)continue;const dz=wrap(p.rpos+PZ-pz);
@@ -724,7 +727,7 @@ function update(dt){
  if(MD.t&&timeLeft<=0){const km=dist/KM;state='over';nOn=0;
   saveB(km);
   showOv('Out of time','You earned '+runCoins+' coins. You covered '+km.toFixed(2)+' km. Best run: '+bestOf().toFixed(2)+' km.'+(rv?' You led at '+cpLed+' of '+cpTot+' checkpoints.':''),'Drive again',0)}}
-function demo(dt){speed+=(MAXS*.4-speed)*Math.min(1,dt*1.5);position=inc(position,dt*speed,L);
+function demo(dt){hdg=0;speed+=(MAXS*.4-speed)*Math.min(1,dt*1.5);position=inc(position,dt*speed,L);
  const tx=Math.sin(position/12000)*.3;playerX+=(tx-playerX)*Math.min(1,dt*2);st=0;nOn=0;
  const ps=find(position+PZ);skyA+=ps.c*.4*dt*40;skyB+=ps.c*.4*dt*90;aiRival(dt);moveCars(dt)}
 function hud(){$('spn').textContent=Math.round(speed/MAXS*220);$('nf').style.width=(nitro*100).toFixed(1)+'%';$('sp').className='p'+(nOn?' on':'');
@@ -741,7 +744,7 @@ function hud(){$('spn').textContent=Math.round(speed/MAXS*220);$('nf').style.wid
  const cd=$('cd');if(state=='count'){cd.style.display='block';cd.textContent=Math.ceil(cnt)}else if(clk-goT<.7&&state=='play'){cd.style.display='block';cd.textContent='GO!'}else cd.style.display='none'}
 function panel(id){for(const p of['pm','pl','pr','pv','pi','pg'])$(p).hidden=p!==id;$('ov').style.display='grid';ovAt=performance.now()}
 function showOv(t,d,b,k){$('ot').textContent=t;$('od').textContent=d;$('go').textContent=b;$('dl').style.display=k?'grid':'none';$('sel').style.display='';panel('pm');selUI()}
-function start(slot,cd){slot=slot||0;nLock=0;susY=susV=sAy=0;air=0;pVy=0;lastSeg=null;pitch=roll=wP=wR=0;CS=carStats(myCar);coinD=0;runCoins=0;build();resetCars();const row=slot/3|0;
+function start(slot,cd){slot=slot||0;hdg=0;nLock=0;susY=susV=sAy=0;air=0;pVy=0;lastSeg=null;pitch=roll=wP=wR=0;CS=carStats(myCar);coinD=0;runCoins=0;build();resetCars();const row=slot/3|0;
  position=inc(0,-row*SL*2,L);dist=-row*SL*2;speed=0;playerX=[0,-.66,.66][slot%3];timeLeft=MD.t;el=0;nextCp=KM*.8;skyA=skyB=0;shake=0;nitro=MP?.5:1;nOn=0;myFt=0;
  $('toast').style.display='none';$('ov').style.display='none';state='count';cnt=cd==null?3:cd}
 function startSolo(){if(MD.lv!=null||MD==FREEMD)MD=MODES[modeI];if(M.free){MD=FREEMD;setTimeout(()=>toast(touchMode?'In the air: ◀ ▶ roll, BRAKE backflips':'In the air: ↑ ↓ flip, ← → roll. Land on your wheels!'),3200)}applyMap();seed=RN()*1e9|0;crashes=0;goAct=null;start(0,3)}
