@@ -508,8 +508,8 @@ function render(){
   if(s.rail)drawRail(s);
   for(const p of s.sp)drawProp(s,p);
   const car=(z,o)=>{const pc=(z%SL)/SL,sc=lerp(s.p1.sc,s.p2.sc,pc);return[lerp(s.p1.sx,s.p2.sx,pc)+sc*o*RW*W/2,lerp(s.p1.sy,s.p2.sy,pc),lerp(s.p1.sw,s.p2.sw,pc)*CW]};
-  for(const c of s.cars){const[cx,cy,w]=car(c.z,c.o);if(cx+w<0||cx-w>W)continue;drawCar(cx,cy,w,c.c,c.t,{m:c.m,a:Math.atan((cx-W/2)/(W/2)/CD),hi:w>150});if(c.rv&&w>6){const m=Math.max(w*.18,8),t=cy-w*.95;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(cx-m/2,t-m);ctx.lineTo(cx+m/2,t-m);ctx.lineTo(cx,t);ctx.fill()}}
-  if(gh)for(const p of gh){const[cx,cy,w]=car(p.rz,p.rx);drawCar(cx,cy,w,p.col||'#888888','sports',{br:p.b,nz:p.nz&&w>8,m:(p.cm|0)%MODELS.length,a:Math.atan((cx-W/2)/(W/2)/CD),hi:w>150});if(w>8)nameTag(cx,cy-w*.85,esc(p.n||'Driver'),p.col||'#888')}
+  for(const c of s.cars){const[cx,cy,w]=car(c.z,c.o);if(cx+w<0||cx-w>W)continue;drawCar(cx,cy,w,c.c,c.t,{});if(c.rv&&w>6){const m=Math.max(w*.18,8),t=cy-w*.95;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(cx-m/2,t-m);ctx.lineTo(cx+m/2,t-m);ctx.lineTo(cx,t);ctx.fill()}}
+  if(gh)for(const p of gh){const[cx,cy,w]=car(p.rz,p.rx);drawCar(cx,cy,w,p.col||'#888888','sports',{br:p.b,nz:p.nz&&w>8});if(w>8)nameTag(cx,cy-w*.85,esc(p.n||'Driver'),p.col||'#888')}
   ctx.restore()}
  // player
  const sp=speed/MAXS,pw=Math.min(W*(W<H?.38:.24),300),off=playerX<-1.13||playerX>1.13,bn=(off?1.6:.35)*Math.min(sp,1.2)*Math.sin(clk*38);
@@ -753,8 +753,7 @@ function load(i){if(MD[i]||!MR.MODELS[i])return;MD[i]={st:'loading'};const S=MR.
   root.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(root),s0=b0.getSize(new THREE.Vector3()),sc=S.len?S.len/s0.z:4.6/s0.z;
   root.scale.multiplyScalar(sc);root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());
   root.position.x-=c.x;root.position.y-=b.min.y;root.position.z-=c.z;const piv=new THREE.Group();piv.add(root);
-  MD[i]={st:'ok',piv,paints,mats:all,wid:sz.x,hgt:sz.y,len:sz.z,r:sz.length()/2};
-  const nx=MR.MODELS.findIndex((m,j)=>!MD[j]);if(nx>=0)setTimeout(()=>load(nx),300)},undefined,e=>{console.warn('car model failed',S.glb,e);MD[i]={st:'fail'};const nx=MR.MODELS.findIndex((m,j)=>!MD[j]);if(nx>=0)load(nx)})}
+  MD[i]={st:'ok',piv,paints,mats:all,wid:sz.x,hgt:sz.y,len:sz.z,r:sz.length()/2}},undefined,e=>{console.warn('car model failed',S.glb,e);MD[i]={st:'fail'}})}
 const V=new THREE.Vector3();
 function shoot(i,col,a,hi){const D=MD[i],m=MR.map();
  hemi.color.set(m.sky);hemi.groundColor.set(m.gr);hemi.intensity=m.night?.5:1.15;sun.color.set(m.night?0x9aa8ff:0xfff0dc);sun.intensity=m.night?.35:2.6;fill.intensity=m.night?.25:.7;
