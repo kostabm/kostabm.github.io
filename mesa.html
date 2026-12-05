@@ -37,7 +37,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-acti
 #tc .ar{font-size:clamp(26px,7vmin,38px)}
 #tc .nz{border-color:rgba(95,200,255,.85);color:#dff4ff;width:clamp(74px,20vmin,110px);height:clamp(74px,20vmin,110px)}
 #tc .nz.on{background:rgba(70,160,255,.5)}
-#tc .bk{border-color:rgba(255,110,90,.8)}
+#tc .gx{display:none;font-size:clamp(28px,8vmin,40px);width:clamp(56px,14vmin,80px);height:clamp(56px,14vmin,80px)}body.man #tc .gx{display:block}#tc .bk{border-color:rgba(255,110,90,.8)}
 input{-webkit-user-select:text;user-select:text}
 body.touch .kb,body:not(.touch) .tch{display:none}
 body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:max(10px,env(safe-area-inset-left,0px));right:auto;font-size:15px;padding:4px 10px}
@@ -101,25 +101,25 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
 <div class="p" id="plist"></div>
 <div class="p" id="toast"></div>
 <div id="cd"></div>
-<div id="tc"><div></div><div><button class="bk" data-k="b">BRAKE</button><button class="nz" data-k="n">NITRO</button></div></div>
+<div id="tc"><div><button class="gx" data-k="sd">&minus;</button><button class="gx" data-k="su">+</button></div><div><button class="bk" data-k="b">BRAKE</button><button class="nz" data-k="n">NITRO</button></div></div>
 <button class="p" id="mn">Menu</button>
 <div id="ov">
  <div id="pm">
   <h1 id="ot"></h1><p id="od"></p><div id="sel"></div>
-  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="gab">Garage</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button><button class="big alt" id="vrb">Play in VR</button><button class="big alt" id="ins">Download app</button><button class="big alt" id="snd">Sound: on</button><button class="big alt" id="scb">&#128273; Secret codes</button></div><p id="fsh" hidden>iPhone tip: for <b>full screen</b>, tap Share, then <b>Add to Home Screen</b>, and play from the Home Screen icon. <u>How?</u></p>
+  <div class="btns"><button class="big" id="go">Start the engine</button><button class="big alt" id="gab">Garage</button><button class="big alt" id="lvb">Levels</button><button class="big alt" id="mpb">Online multiplayer</button><button class="big alt" id="fs">Full screen</button><button class="big alt" id="vrb">Play in VR</button><button class="big alt" id="ins">Download app</button><button class="big alt" id="snd">Sound: on</button><button class="big alt" id="gbx">Gears: Automatic</button><button class="big alt" id="scb">&#128273; Secret codes</button></div><p id="fsh" hidden>iPhone tip: for <b>full screen</b>, tap Share, then <b>Add to Home Screen</b>, and play from the Home Screen icon. <u>How?</u></p>
   <dl id="dl">
   <dt class="kb">W or Up</dt><dd class="kb">Accelerate</dd>
   <dt class="kb">S or Down</dt><dd class="kb">Brake</dd>
   <dt class="kb">A, D or arrows</dt><dd class="kb">Steer</dd>
   <dt class="kb">Shift, N or Space</dt><dd class="kb">Nitro. Refills slowly, at checkpoints and on close calls with traffic</dd>
-  <dt class="kb">M</dt><dd class="kb">Sound on or off</dd><dt class="kb">Double-tap Shift</dt><dd class="kb">Nitro stays on until you double-tap again or it runs out</dd>
+  <dt class="kb">E and Q</dt><dd class="kb">Shift up and down (manual gears, set in the menu)</dd><dt class="kb">M</dt><dd class="kb">Sound on or off</dd><dt class="kb">Double-tap Shift</dt><dd class="kb">Nitro stays on until you double-tap again or it runs out</dd>
   <dt class="kb">Esc</dt><dd class="kb">Back to the menu</dd>
   <dt class="kb">C</dt><dd class="kb">Enter a code</dd>
   <dt class="kb">In the air</dt><dd class="kb">Up and Down flip the car, Left and Right barrel roll. Land on your wheels!</dd>
   <dt class="tch">In the air</dt><dd class="tch">Drag left or right to barrel roll, BRAKE backflip, NITRO frontflip. Land on your wheels!</dd>
-  <dt class="gp">Controller</dt><dd class="gp">Stick or D-pad steers, RT or A gas, LT or X brake, B, Y or bumpers nitro, Start to race, Select for the menu</dd>
+  <dt class="gp">Controller</dt><dd class="gp">Stick or D-pad steers, RT or A gas, LT or X brake, B, Y or bumpers nitro (with manual gears: RB shifts up, LB down), Start to race, Select for the menu</dd>
   <dt class="tch">Gas</dt><dd class="tch">Automatic, just steer</dd>
-  <dt class="tch">Drag</dt><dd class="tch">Put a finger anywhere on the screen and drag it left or right to steer. Lift it to go straight</dd>
+  <dt class="tch">Drag</dt><dd class="tch">Put a finger anywhere on the screen and drag it left or right to steer. Lift it to go straight</dd><dt class="tch">+ and &minus;</dt><dd class="tch">Shift up and down when gears are set to Manual in the menu</dd>
   <dt class="tch">BRAKE</dt><dd class="tch">Slow down</dd>
   <dt class="tch">NITRO</dt><dd class="tch">Double-tap to keep it on. Boost. Refills slowly, at checkpoints and on close calls with traffic</dd>
   <dt class="tch">Sideways</dt><dd class="tch">Turn your phone sideways for the widest view</dd>
@@ -164,7 +164,7 @@ const R=n=>rng()*n|0,rr=(a,b)=>a+rng()*(b-a),pick=a=>a[R(a.length)];
 const RN=Math.random,rn=(a,b)=>a+RN()*(b-a);
 const SL=200,RW=2000,LN=3,CH=1000,CD=1/Math.tan(50*Math.PI/180),PZ=CH*CD,MAXS=SL*60,NMAX=MAXS*1.4,CW=.38,KM=196000;
 const TOUCH0=matchMedia('(pointer:coarse)').matches;let DD=TOUCH0?135:240,touchMode=TOUCH0,TB={l:0,r:0,b:0,n:0};
-let gear=1,rpm=900,shiftT=0,thr=0,brk=0,slip=0,W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,DRG=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
+let MAN=(()=>{try{return localStorage.getItem('mr-man')=='1'}catch(e){return false}})(),shQ=0,gear=1,rpm=900,shiftT=0,thr=0,brk=0,slip=0,W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,DRG=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
 let stS=0,hdg=0,rockT=-9,HELD={},nLock=0,nTap=0,susY=0,susV=0,sAy=0;
 function nitroTap(){const t=performance.now();if(t-nTap<350&&(state=='play'||state=='count')){nLock=nLock?0:1;nTap=0;toast(nLock?'Nitro locked on. Double-tap again to stop':'Nitro off')}else nTap=t}
 let air=0,pAlt=0,pVy=0,airT=0,airD=0,lastSeg=null,bestAir=0,pitch=0,roll=0,wP=0,wR=0,rotP=0,rotR=0,netP=0,netR=0;
@@ -776,15 +776,19 @@ function update(dt){
  {const f=-190*susY-17*susV+(air?0:Math.max(-2,Math.min(3,sAy/GRV)))*5;susV+=f*dt;susY+=susV*dt;susY=Math.max(-.12,Math.min(.16,susY));sAy*=Math.max(0,1-8*dt)}
  {/* 7-speed automatic gearbox: revs follow road speed, it shifts up near the redline (cutting power for a moment) and down as you slow */
   const E=ENG[myCar%ENG.length],gt=g=>MAXS*CS.top*1.04*GR[g-1],wr=speed/gt(gear)*E.red;thr=(gas||nOn)?1:0;brk=br?1:0;shiftT-=dt;
-  if(!air&&wr>E.red*.97&&gear<7&&thr){gear++;shiftT=.12}
+  if(MAN&&!XRON){/* manual: you pick the gear; it will not drop into a gear that would over-rev the engine */
+   if(shQ>0){if(gear<7){gear++;shiftT=.1}}else if(shQ<0&&gear>1){if(speed/gt(gear-1)*E.red>E.red*1.03)toast('Too fast for gear '+(gear-1));else{gear--;shiftT=.05}}shQ=0}
+  else{shQ=0;if(!air&&wr>E.red*.97&&gear<7&&thr){gear++;shiftT=.12}
   else if(gear>1&&speed/gt(gear-1)*E.red<E.red*(br?.8:.6)){gear--;shiftT=Math.max(shiftT,.05)}
-  if(speed<MAXS*.02)gear=1;
+  if(speed<MAXS*.02)gear=1}
   const tgt=air?(thr?E.red*.92:E.idle):Math.max(gear==1&&thr?Math.min(E.red*.55,E.idle+speed/gt(1)*E.red+2600):E.idle,wr)*(shiftT>0?.86:1);
   rpm+=(Math.min(E.red*1.01,tgt)-rpm)*Math.min(1,dt*(air?6:14));if(rpm>=E.red*.995&&thr)rpm-=E.red*.04*Math.random()
   slip=air?0:Math.max(Math.abs(stS)*Math.min(speed/MAXS,1.2)*1.25-.55,br&&speed>MAXS*.45?.3:0,gear==1&&thr&&speed<MAXS*.08?.5:0)}
  if(!air){/* engine power, grip-limited traction, air drag, rolling resistance and hill gravity */
   const sl=(ps.p2.wy-ps.p1.wy)/SL,v=Math.max(speed,1),off=playerX<-1.13||playerX>1.13,Cd=PW*CS.acc/Math.pow(MAXS*CS.top,3);let a;
-  if(br)a=-1.25*GRV*Math.sqrt(CS.grip);else if((gas||nOn)&&shiftT>0)a=-.02*GRV;else if(gas||nOn)a=Math.min(GRV*(nOn?1.3:1)*CS.acc*Math.min(1.2,CS.grip),PW*CS.acc*(nOn?2.7:1)/v);else a=-(.025+.05*Math.min(1,rpm/ENG[myCar%ENG.length].red))*GRV;
+  if(br)a=-1.25*GRV*Math.sqrt(CS.grip);else if((gas||nOn)&&shiftT>0)a=-.02*GRV;else if(gas||nOn){a=Math.min(GRV*(nOn?1.3:1)*CS.acc*Math.min(1.2,CS.grip),PW*CS.acc*(nOn?2.7:1)/v);
+   if(MAN&&!XRON){const E=ENG[myCar%ENG.length],gmax=MAXS*CS.top*1.04*GR[gear-1];/* too high a gear bogs the engine down; hitting the limiter cuts the power */
+    a*=Math.max(.22,Math.min(1,rpm/E.red/.5));if(speed>=gmax*.995)a=-.02*GRV}}else a=-(.025+.05*Math.min(1,rpm/ENG[myCar%ENG.length].red))*GRV;
   a-=Cd*speed*speed+.015*GRV+(off?.3*GRV/CS.grip:0)+GRV*sl/Math.sqrt(1+sl*sl);speed+=a*dt}
  const pz=position+PZ;
  if(!air)for(let k=-1;k<2;k++){const sg=segs[(find(pz).i+k+N)%N];for(const q of sg.sp)if(q.hit){const dz=wrap(sg.i*SL+SL*.5-pz);
@@ -969,6 +973,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;K[e.code]=1;i
 function openCodes(){showGarage();const i=$('cdi');i.scrollIntoView({block:'center'});setTimeout(()=>i.focus(),0)}
 addEventListener('keyup',e=>{K[e.code]=0});
 addEventListener('keydown',e=>{if((e.code=='ShiftLeft'||e.code=='ShiftRight')&&!e.repeat&&e.target.tagName!='INPUT')nitroTap()});
+addEventListener('keydown',e=>{if(!MAN||e.repeat||e.target.tagName=='INPUT')return;if(e.code=='KeyE')shQ=1;else if(e.code=='KeyQ')shQ=-1});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null;DRG=null;TN=0});
 const tp=e=>{const r=cv.getBoundingClientRect();TP={x:e.clientX-r.left,y:e.clientY-r.top}},cxy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 /* touch: put a finger anywhere on the road and drag it left or right to steer; lift it to go straight */
@@ -979,9 +984,9 @@ const setTouch=()=>{touchMode=true;document.body.classList.add('touch')};if(touc
 addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!touchMode)setTouch()},true);
 addEventListener('keydown',e=>{if(touchMode&&!e.target.closest('input')&&/^(Arrow|Key[WASD])/.test(e.code)){touchMode=false;document.body.classList.remove('touch')}},true);
 document.querySelectorAll('#tc button').forEach(b=>{const k=b.dataset.k,off=()=>{TB[k]=0;b.classList.remove('on')};
- b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(x){}TB[k]=1;b.classList.add('on');if(navigator.vibrate&&k=='n')navigator.vibrate(15);if(k=='n')nitroTap()});
+ b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(x){}TB[k]=1;b.classList.add('on');if(navigator.vibrate&&k=='n')navigator.vibrate(15);if(k=='n')nitroTap();if(k=='su')shQ=1;if(k=='sd')shQ=-1});
  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);b.addEventListener('contextmenu',e=>e.preventDefault())});
-$('snd').onclick=()=>sndSet(!SND.on);$('scb').onclick=()=>openCodes();$('snd').textContent='Sound: '+(SND.on?'on':'off');
+$('snd').onclick=()=>sndSet(!SND.on);const gbxUI=()=>{$('gbx').textContent='Gears: '+(MAN?'Manual':'Automatic');document.body.classList.toggle('man',MAN)};gbxUI();$('gbx').onclick=()=>{MAN=!MAN;try{localStorage.setItem('mr-man',MAN?'1':'0')}catch(e){}gbxUI();toast(MAN?(touchMode?'Manual: tap + and − to shift':'Manual: E shifts up, Q shifts down'):'Automatic gears')};$('scb').onclick=()=>openCodes();$('snd').textContent='Sound: '+(SND.on?'on':'off');
 const fsb=$('fs'),FSAPI=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);if(FSAPI||IOS)fsb.classList.add('ok');
 fsb.onclick=()=>{if(!FSAPI){window.iosFull&&iosFull();return}const d=document.documentElement,inF=document.fullscreenElement||document.webkitFullscreenElement;
  if(inF){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}};
@@ -991,18 +996,19 @@ function rs(){const w=$('w');W=w.clientWidth;H=w.clientHeight;dpr=Math.min(devic
  VG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.78);VG.addColorStop(0,'rgba(0,0,0,0)');VG.addColorStop(1,'rgba(0,0,0,.42)');
  NG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.3,W/2,H*.5,Math.max(W,H)*.7);NG.addColorStop(0,'rgba(60,150,255,0)');NG.addColorStop(1,'rgba(60,150,255,.22)')}
 addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,200));rs();
-function pads(){let ay=0,ax=0,gas=0,br=0,n=0,act=0,back=0,any=0;
+function pads(){let su=0,sd=0,ay=0,ax=0,gas=0,br=0,n=0,act=0,back=0,any=0;
  const ps=navigator.getGamepads?navigator.getGamepads():[];
  for(const p of ps){if(!p||!p.connected||p.mapping=='xr-standard')continue;const b=i=>p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.35)?1:0;
   let y=p.axes[1]||0;if(Math.abs(y)>.3)ay=y;let x=p.axes[0]||0;if(Math.abs(x)<.18)x=0;else x=Math.sign(x)*Math.min(1,(Math.abs(x)-.18)/.7);if(b(14))x=-1;if(b(15))x=1;if(x)ax=x;
-  if(b(7)||b(0)||b(12))gas=1;if(b(6)||b(2)||b(13))br=1;if(b(1)||b(3)||b(4)||b(5))n=1;if(b(9)||b(0))act=1;if(b(8))back=1;
+  if(b(7)||b(0)||b(12))gas=1;if(b(6)||b(2)||b(13))br=1;if(b(1)||b(3)||(!MAN&&(b(4)||b(5))))n=1;if(MAN){if(b(5))su=1;if(b(4))sd=1}if(b(9)||b(0))act=1;if(b(8))back=1;
   if(x||p.buttons.some(q=>q.pressed))any=1}
  const X=window.GPX;if(XRON&&X){if(X.ax)ax=X.ax;if(X.ay)ay=X.ay;gas|=X.gas;br|=X.br;n|=X.n;act|=X.act;back|=X.back}
  if(any&&!document.body.classList.contains('pad')){document.body.classList.add('pad');if(touchMode){touchMode=false;document.body.classList.remove('touch')}}
  Object.assign(GP,{ax,ay,gas,br,n,act,back});
  if(act&&!gpOld.act&&(state=='title'||state=='over')&&!$('pm').hidden&&$('ov').style.display!='none'&&performance.now()-ovAt>500)(goAct||startSolo)();
  if(back&&!gpOld.back&&(state=='play'||state=='count'||state=='done'))leaveRace();
- gpOld={act,back}}
+ if(su&&!gpOld.su)shQ=1;if(sd&&!gpOld.sd)shQ=-1;
+ gpOld={act,back,su,sd}}
 function loop(t){if(XRON)return;requestAnimationFrame(loop);frame(t)}
 function frame(t){const dt=Math.max(0,Math.min((t-last)/1e3,1/30));last=t;clk+=dt;pads();
  if(state=='play'){update(dt);aiRival(dt);moveCars(dt)}
