@@ -342,7 +342,7 @@ async function render(matches, code) {
 }
 
 function showError(e) {
-  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying every minute.</div>`;
+  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying every minute.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
 }
 
 async function refresh() {
