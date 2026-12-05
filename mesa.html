@@ -101,7 +101,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
 <div class="p" id="plist"></div>
 <div class="p" id="toast"></div>
 <div id="cd"></div>
-<div id="tc"><div><button class="ar" data-k="l">&#9664;</button><button class="ar" data-k="r">&#9654;</button></div><div><button class="bk" data-k="b">BRAKE</button><button class="nz" data-k="n">NITRO</button></div></div>
+<div id="tc"><div></div><div><button class="bk" data-k="b">BRAKE</button><button class="nz" data-k="n">NITRO</button></div></div>
 <button class="p" id="mn">Menu</button>
 <div id="ov">
  <div id="pm">
@@ -116,10 +116,10 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
   <dt class="kb">Esc</dt><dd class="kb">Back to the menu</dd>
   <dt class="kb">C</dt><dd class="kb">Enter a code</dd>
   <dt class="kb">In the air</dt><dd class="kb">Up and Down flip the car, Left and Right barrel roll. Land on your wheels!</dd>
-  <dt class="tch">In the air</dt><dd class="tch">&#9664; &#9654; barrel roll, BRAKE backflip, NITRO frontflip. Land on your wheels!</dd>
+  <dt class="tch">In the air</dt><dd class="tch">Drag left or right to barrel roll, BRAKE backflip, NITRO frontflip. Land on your wheels!</dd>
   <dt class="gp">Controller</dt><dd class="gp">Stick or D-pad steers, RT or A gas, LT or X brake, B, Y or bumpers nitro, Start to race, Select for the menu</dd>
   <dt class="tch">Gas</dt><dd class="tch">Automatic, just steer</dd>
-  <dt class="tch">&#9664; &#9654;</dt><dd class="tch">Steer</dd>
+  <dt class="tch">Drag</dt><dd class="tch">Put a finger anywhere on the screen and drag it left or right to steer. Lift it to go straight</dd>
   <dt class="tch">BRAKE</dt><dd class="tch">Slow down</dd>
   <dt class="tch">NITRO</dt><dd class="tch">Double-tap to keep it on. Boost. Refills slowly, at checkpoints and on close calls with traffic</dd>
   <dt class="tch">Sideways</dt><dd class="tch">Turn your phone sideways for the widest view</dd>
@@ -164,7 +164,7 @@ const R=n=>rng()*n|0,rr=(a,b)=>a+rng()*(b-a),pick=a=>a[R(a.length)];
 const RN=Math.random,rn=(a,b)=>a+RN()*(b-a);
 const SL=200,RW=2000,LN=3,CH=1000,CD=1/Math.tan(50*Math.PI/180),PZ=CH*CD,MAXS=SL*60,NMAX=MAXS*1.4,CW=.38,KM=196000;
 const TOUCH0=matchMedia('(pointer:coarse)').matches;let DD=TOUCH0?135:240,touchMode=TOUCH0,TB={l:0,r:0,b:0,n:0};
-let W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
+let W=800,H=600,dpr=1,segs=[],N,L,cars=[],position=0,speed=0,playerX=0,timeLeft=40,dist=0,nextCp=KM*.8,skyA=0,skyB=0,shake=0,st=0,state='title',last=0,TP=null,DRG=null,TN=0,ovAt=0,clk=0,tmo=0,rv,rd=0,cpTot=0,cpLed=0;
 let stS=0,hdg=0,rockT=-9,HELD={},nLock=0,nTap=0,susY=0,susV=0,sAy=0;
 function nitroTap(){const t=performance.now();if(t-nTap<350&&(state=='play'||state=='count')){nLock=nLock?0:1;nTap=0;toast(nLock?'Nitro locked on. Double-tap again to stop':'Nitro off')}else nTap=t}
 let air=0,pAlt=0,pVy=0,airT=0,airD=0,lastSeg=null,bestAir=0,pitch=0,roll=0,wP=0,wR=0,rotP=0,rotR=0,netP=0,netR=0;
@@ -641,6 +641,8 @@ function render(){
  if(M.grade){ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=M.grade[1]*2.2;ctx.fillStyle=M.grade[0];ctx.fillRect(-20,-20,W+40,H+40);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
  weather(hz);
  if(VG){ctx.fillStyle=VG;ctx.fillRect(-20,-20,W+40,H+40)}
+ if(DRG&&!XRON&&(state=='play'||state=='count')){const R=dragR(),v=dragSteer(),y=DRG.y0;ctx.lineCap='round';ctx.lineWidth=11;ctx.strokeStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.moveTo(DRG.x0-R,y);ctx.lineTo(DRG.x0+R,y);ctx.stroke();ctx.lineWidth=6;ctx.strokeStyle='rgba(255,255,255,.3)';ctx.stroke();
+  ctx.strokeStyle='rgba(255,210,63,.75)';ctx.beginPath();ctx.moveTo(DRG.x0,y);ctx.lineTo(DRG.x0+v*R,y);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(DRG.x0+v*R,y,13,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(DRG.x0-1.5,y-12,3,24)}
  if(XRON)vrHud()}
 /* weather + particles */
 const PT=[],FL=[];let lastFx=0;
@@ -670,21 +672,24 @@ function vrHud(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='left';const bo
   ctx.font='22px Arial,sans-serif';ctx.fillStyle='#ddd';ctx.fillText('Right trigger gas · left trigger brake · grip nitro · thumbstick steers · B for the menu',W/2,H*.74);ctx.fillText('Map: '+M.n+'. Take off the headset to change map, car or mode.',W/2,H*.8)}}
 
 /* game */
+function dragR(){return Math.min(W,H)*.22}
+function dragSteer(){if(!DRG)return 0;const v=(DRG.x-DRG.x0)/dragR();return Math.abs(v)<.06?0:Math.max(-1,Math.min(1,v))}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tmo);tmo=setTimeout(()=>e.style.display='none',1800)}
 function update(dt){
  const ps=find(position+PZ);
  let gas=K.ArrowUp||K.KeyW||GP.gas,br=K.ArrowDown||K.KeyS||GP.br,l=K.ArrowLeft||K.KeyA,r=K.ArrowRight||K.KeyD;
  if(TP){gas=1;if(TP.y>H*.82){gas=0;br=1}else if(TP.x<W*.35)l=1;else if(TP.x>W*.65)r=1}
  if(touchMode){l=l||TB.l;r=r||TB.r;br=br||TB.b;gas=!br}
+ const ts=dragSteer();if(ts){l=l||ts<-.4;r=r||ts>.4}
  if(nLock&&nitro<=.005){nLock=0;toast('Nitro empty')}
  const want=K.ShiftLeft||K.ShiftRight||K.KeyN||K.Space||TN||TB.n||GP.n||nLock;
  if(CHT.nit&&!MP)nitro=1;
  nOn=want&&nitro>.005&&!br&&!air?1:0;
  if(nOn){nitro=Math.max(0,nitro-dt*.3/CS.nit);gas=1}else nitro=Math.min(1,nitro+dt*.04*CS.nit);
- st=(r?1:0)-(l?1:0);if(GP.ax)st=GP.ax;
+ st=(r?1:0)-(l?1:0);if(GP.ax)st=GP.ax;else if(ts)st=ts;
  position=inc(position,dt*speed,L);dist+=dt*speed;
  const sp=Math.min(speed/MAXS,1.2),dx=dt*2*Math.min(sp,1)*(air?0:1);/* the car has its own heading: steering turns it, the road bending away does not, and nothing straightens it for you */
- stS=GP.ax?st:stS+(st-stS)*Math.min(1,dt*(touchMode?5:10));
+ stS=GP.ax?st:stS+(st-stS)*Math.min(1,dt*(touchMode&&!DRG?5:12));
  if(!air)hdg+=stS*(touchMode?1.25*(1-.3*Math.min(sp,1)):1.5)*Math.sqrt(CS.grip)*Math.min(1,speed/(MAXS*.12))*dt;
  hdg-=ps.c/SL*(speed*dt/SL)*.5;hdg=Math.max(-1.3,Math.min(1.3,hdg));
  playerX+=Math.sin(hdg)*speed*dt/RW*.6;
@@ -753,7 +758,7 @@ function showOv(t,d,b,k){$('ot').textContent=t;$('od').textContent=d;$('go').tex
 function start(slot,cd){slot=slot||0;hdg=0;nLock=0;susY=susV=sAy=0;air=0;pVy=0;lastSeg=null;pitch=roll=wP=wR=0;CS=carStats(myCar);coinD=0;runCoins=0;build();resetCars();const row=slot/3|0;
  position=inc(0,-row*SL*2,L);dist=-row*SL*2;speed=0;playerX=[0,-.66,.66][slot%3];timeLeft=MD.t;el=0;nextCp=KM*.8;skyA=skyB=0;shake=0;nitro=MP?.5:1;nOn=0;myFt=0;
  $('toast').style.display='none';$('ov').style.display='none';state='count';cnt=cd==null?3:cd}
-function startSolo(){if(MD.lv!=null||MD==FREEMD)MD=MODES[modeI];if(M.free){MD=FREEMD;setTimeout(()=>toast(touchMode?'In the air: ◀ ▶ roll, BRAKE backflip, NITRO frontflip':'In the air: ↑ ↓ flip, ← → roll. Land on your wheels!'),3200)}applyMap();seed=RN()*1e9|0;crashes=0;goAct=null;start(0,3)}
+function startSolo(){if(MD.lv!=null||MD==FREEMD)MD=MODES[modeI];if(M.free){MD=FREEMD;setTimeout(()=>toast(touchMode?'In the air: drag to roll, BRAKE backflip, NITRO frontflip':'In the air: ↑ ↓ flip, ← → roll. Land on your wheels!'),3200)}applyMap();seed=RN()*1e9|0;crashes=0;goAct=null;start(0,3)}
 function showGarage(){$('cdm').textContent='';garageUI();panel('pg')}
 function garageUI(){const c=$('gcar');c.innerHTML='<span>Car</span>';MODELS.forEach((m,i)=>{const b=document.createElement('button');b.className='opt'+(i==myCar?' on':'');b.textContent=m.n;b.onclick=()=>{myCar=i;try{localStorage.setItem('mr-car',i)}catch(e){}if(window.CARGL)CARGL.load(i);garageUI()};c.appendChild(b)});
  const pt=$('gpt');pt.innerHTML='<span>Paint</span>';if(MODELS[myCar].fixed){const t=document.createElement('span');t.textContent='Racing blue only';t.style.opacity=.7;pt.appendChild(t)}
@@ -897,10 +902,12 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;K[e.code]=1;i
 function openCodes(){showGarage();const i=$('cdi');i.scrollIntoView({block:'center'});setTimeout(()=>i.focus(),0)}
 addEventListener('keyup',e=>{K[e.code]=0});
 addEventListener('keydown',e=>{if((e.code=='ShiftLeft'||e.code=='ShiftRight')&&!e.repeat&&e.target.tagName!='INPUT')nitroTap()});
-addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null;TN=0});
-const tp=e=>{const r=cv.getBoundingClientRect();TP={x:e.clientX-r.left,y:e.clientY-r.top}};
-cv.addEventListener('pointerdown',tp);cv.addEventListener('pointermove',e=>{if(TP)tp(e)});
-addEventListener('pointerup',()=>{TP=null});addEventListener('pointercancel',()=>{TP=null});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null;DRG=null;TN=0});
+const tp=e=>{const r=cv.getBoundingClientRect();TP={x:e.clientX-r.left,y:e.clientY-r.top}},cxy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+/* touch: put a finger anywhere on the road and drag it left or right to steer; lift it to go straight */
+cv.addEventListener('pointerdown',e=>{if(e.pointerType=='touch'){if(!DRG){const[x,y]=cxy(e);DRG={id:e.pointerId,x0:x,y0:y,x}}return}tp(e)});
+cv.addEventListener('pointermove',e=>{if(DRG&&e.pointerId==DRG.id){const R=dragR();DRG.x=cxy(e)[0];if(DRG.x-DRG.x0>R)DRG.x0=DRG.x-R;else if(DRG.x0-DRG.x>R)DRG.x0=DRG.x+R}else if(TP&&e.pointerType!='touch')tp(e)});
+const dEnd=e=>{if(DRG&&e.pointerId==DRG.id)DRG=null;TP=null};addEventListener('pointerup',dEnd);addEventListener('pointercancel',dEnd);
 const setTouch=()=>{touchMode=true;document.body.classList.add('touch')};if(touchMode)setTouch();
 addEventListener('pointerdown',e=>{if(e.pointerType=='touch'&&!touchMode)setTouch()},true);
 addEventListener('keydown',e=>{if(touchMode&&!e.target.closest('input')&&/^(Arrow|Key[WASD])/.test(e.code)){touchMode=false;document.body.classList.remove('touch')}},true);
@@ -911,7 +918,7 @@ const fsb=$('fs'),FSAPI=!!(document.fullscreenEnabled||document.webkitFullscreen
 fsb.onclick=()=>{if(!FSAPI){window.iosFull&&iosFull();return}const d=document.documentElement,inF=document.fullscreenElement||document.webkitFullscreenElement;
  if(inF){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}};
 document.addEventListener('fullscreenchange',()=>{fsb.textContent=document.fullscreenElement?'Exit full screen':'Full screen';setTimeout(rs,100)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in K)K[k]=0;for(const k in TB)TB[k]=0;TP=null;DRG=null}});
 function rs(){const w=$('w');W=w.clientWidth;H=w.clientHeight;dpr=Math.min(devicePixelRatio||1,TOUCH0?1.3:2);if(XRON){W=1280;H=720;dpr=1.5}cv.width=W*dpr;cv.height=H*dpr;
  VG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.35,W/2,H*.5,Math.max(W,H)*.78);VG.addColorStop(0,'rgba(0,0,0,0)');VG.addColorStop(1,'rgba(0,0,0,.42)');
  NG=ctx.createRadialGradient(W/2,H*.5,Math.min(W,H)*.3,W/2,H*.5,Math.max(W,H)*.7);NG.addColorStop(0,'rgba(60,150,255,0)');NG.addColorStop(1,'rgba(60,150,255,.22)')}
