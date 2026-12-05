@@ -47,7 +47,7 @@ body.touch #mn{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 92px);left:10
 .gb{height:9px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;position:relative}.gb i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f0c33c,#e8590c);border-radius:5px}.gb b{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.55)}
 .gs .opt{width:100%}.pips;color:#f0c33c;font-size:11px}
 @media (max-height:500px){#gc{aspect-ratio:96/30}.gs{margin:3px 0}#gtx{display:none}}
-#vrb{display:none}#vrb.ok{display:block}body.app #ins{display:none}body:not(.pad) .gp{display:none}#pi ol{text-align:left;margin:8px auto;max-width:460px;line-height:1.5}
+#gcd input{flex:1;min-width:120px;max-width:220px;font:inherit;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;text-transform:uppercase}#cdm{min-height:1.2em;color:#ffd23f;font-weight:700}#vrb{display:none}#vrb.ok{display:block}body.app #ins{display:none}body:not(.pad) .gp{display:none}#pi ol{text-align:left;margin:8px auto;max-width:460px;line-height:1.5}
 
 #ov{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(10,8,6,.35),rgba(10,8,6,.7));text-align:center}
 #ov>div{background:var(--box);border:1px solid rgba(255,255,255,.1);padding:22px 26px;border-radius:12px;width:min(460px,88vw);max-height:90%;overflow:auto;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -125,6 +125,7 @@ a.back{color:var(--fg);opacity:.7;font-size:15px;display:inline-block;margin-top
  <div id="pi" hidden><h2>Download Mesa Run</h2><p id="pit"></p><ol id="pis"></ol><p>Once it is installed it opens like a normal game, full screen, and works offline after you have played it once (online multiplayer still needs internet).</p><div class="btns"><button id="pinow" class="big">Install now</button><button id="pib" class="big alt">Back</button></div></div>
  <div id="pg" hidden><h2>Garage</h2><div id="gv"><canvas id="gc" width="960" height="460"></canvas><span id="gco"></span><span id="gnm"></span></div>
   <div class="row" id="gcar"></div><div class="row" id="gpt"></div><div id="gst"></div><p id="gtx"></p>
+  <div class="row" id="gcd"><span>Code</span><input id="cdi" maxlength="24" placeholder="Enter a code" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="cdb" class="opt">Redeem</button></div><p id="cdm"></p>
   <div class="btns"><button id="gdrive" class="big">Drive this car</button><button id="gbk" class="big alt">Back</button></div></div>
  <div id="pv" hidden><h2>Levels</h2><p id="pvs"></p><div id="lvg"></div><div class="btns"><button id="pvb" class="big alt">Back</button></div></div>
  <div id="pl" hidden>
@@ -239,6 +240,20 @@ let CS=carStats(0),coinD=0,runCoins=0;
 function saveG(){try{localStorage.setItem('mr-coins',coins);localStorage.setItem('mr-upg',JSON.stringify(UPG))}catch(e){}}
 function addCoins(n){coins+=n;runCoins+=n;saveG()}
 let mapI=0,modeI=0,M=MAPS[0],MD=MODES[0],el=0,rvT=-1,myCol=PCOL[0];
+/* secret codes */
+let CHT={};try{CHT=JSON.parse(localStorage.getItem('mr-codes')||'{}')}catch(e){}
+const GOLD='#d4af37';if(CHT.gold)PCOL.push(GOLD);
+const saveCH=()=>{try{localStorage.setItem('mr-codes',JSON.stringify(CHT))}catch(e){}};
+const CODES={
+ kostaisawesome(){coins=Math.max(coins,999999);for(const u of UPG)for(const U of UPS)u[U.k]=UMAX;lvStars=LEVELS.map(()=>3);try{localStorage.setItem('mr-lv',JSON.stringify(lvStars))}catch(e){}
+  CHT.nit=CHT.gold=1;if(!PCOL.includes(GOLD))PCOL.push(GOLD);return 'Kosta is awesome! Everything maxed: all upgrades on every car, all levels unlocked with 3 stars, 999,999 coins, unlimited nitro and gold paint.'},
+ nitroforever(){CHT.nit=CHT.nit?0:1;return 'Unlimited nitro '+(CHT.nit?'on':'off')+'.'},
+ ghostmode(){CHT.ghost=CHT.ghost?0:1;return 'Ghost mode '+(CHT.ghost?'on: you drive straight through traffic':'off')+'.'},
+ goldrush(){if(CHT.rush)return 'Gold Rush was already used.';CHT.rush=1;coins+=5000;return '+5,000 coins!'},
+ midas(){CHT.gold=1;if(!PCOL.includes(GOLD))PCOL.push(GOLD);return 'Gold paint unlocked.'}};
+function redeem(){const v=$('cdi').value.toLowerCase().replace(/[^a-z0-9]/g,''),f=CODES[v];
+ if(!f){$('cdm').textContent=v?'That code does not work.':'';return}
+ const m=f();saveCH();saveG();$('cdi').value='';garageUI();$('cdm').textContent=m}
 try{const c=localStorage.getItem('mr-col');if(PCOL.includes(c))myCol=c}catch(e){}
 
 /* sprite art (rendered once into offscreen canvases) */
@@ -607,6 +622,7 @@ function update(dt){
  if(TP){gas=1;if(TP.y>H*.82){gas=0;br=1}else if(TP.x<W*.35)l=1;else if(TP.x>W*.65)r=1}
  if(touchMode){l=l||TB.l;r=r||TB.r;br=br||TB.b;gas=!br}
  const want=K.ShiftLeft||K.ShiftRight||K.KeyN||K.Space||TN||TB.n||GP.n;
+ if(CHT.nit&&!MP)nitro=1;
  nOn=want&&nitro>.005&&!br?1:0;
  if(nOn){nitro=Math.max(0,nitro-dt*.3/CS.nit);gas=1}else nitro=Math.min(1,nitro+dt*.04*CS.nit);
  st=(r?1:0)-(l?1:0);if(GP.ax)st=GP.ax;
@@ -617,7 +633,7 @@ function update(dt){
  if(speed>top)speed=Math.max(top,speed-MAXS/3*dt);
  if((playerX<-1.13||playerX>1.13)&&speed>MAXS/4)speed-=MAXS/2*dt/CS.grip;
  const pz=position+PZ;
- for(const c of cars){let dz=wrap(c.z-pz);
+ for(const c of(CHT.ghost&&!MP?[]:cars)){let dz=wrap(c.z-pz);
   if(dz>-SL*.3&&dz<SL*1.2&&speed>c.sp&&ovl(playerX,CW,c.o,CW)){speed=c.sp*.4;position=inc(c.z,-PZ-SL*1.3,L);shake=14;crashes++;toast('Crash!'+(MD.cr!=null?' ('+crashes+')':''));c.pd=0;break}
   if(c.pd>0&&dz<=0&&dz>-SL*2&&Math.abs(playerX-c.o)<CW+.3&&speed>MAXS*.55){nitro=Math.min(1,nitro+.12);toast('Close call · +nitro')}
   c.pd=dz}
@@ -654,12 +670,12 @@ function start(slot,cd){slot=slot||0;CS=carStats(myCar);coinD=0;runCoins=0;build
  position=inc(0,-row*SL*2,L);dist=-row*SL*2;speed=0;playerX=[0,-.66,.66][slot%3];timeLeft=MD.t;el=0;nextCp=KM*.8;skyA=skyB=0;shake=0;nitro=MP?.5:1;nOn=0;myFt=0;
  $('toast').style.display='none';$('ov').style.display='none';state='count';cnt=cd==null?3:cd}
 function startSolo(){if(MD.lv!=null)MD=MODES[modeI];applyMap();seed=RN()*1e9|0;crashes=0;goAct=null;start(0,3)}
-function showGarage(){garageUI();panel('pg')}
+function showGarage(){$('cdm').textContent='';garageUI();panel('pg')}
 function garageUI(){const c=$('gcar');c.innerHTML='<span>Car</span>';MODELS.forEach((m,i)=>{const b=document.createElement('button');b.className='opt'+(i==myCar?' on':'');b.textContent=m.n;b.onclick=()=>{myCar=i;try{localStorage.setItem('mr-car',i)}catch(e){}if(window.CARGL)CARGL.load(i);garageUI()};c.appendChild(b)});
  const pt=$('gpt');pt.innerHTML='<span>Paint</span>';if(MODELS[myCar].fixed){const t=document.createElement('span');t.textContent='Racing blue only';t.style.opacity=.7;pt.appendChild(t)}
  else PCOL.forEach(col=>{const b=document.createElement('button');b.className='sw'+(col==myCol?' on':'');b.style.background=col;b.title='Paint';b.onclick=()=>{myCol=col;try{localStorage.setItem('mr-col',col)}catch(e){}garageUI()};pt.appendChild(b)});
  const st=$('gst');st.innerHTML='';const S=carStats(myCar),B=CBASE[myCar],u=UPG[myCar];
- UPS.forEach(U=>{const l=u[U.k],r=document.createElement('div');r.className='gs';const sc=v=>Math.min(100,(v-.8)/.75*100);
+ UPS.forEach(U=>{const l=u[U.k],r=document.createElement('div');r.className='gs';const mxv=Math.max(...CBASE.map(c=>c[U.k]))*(1+U.f*UMAX),sc=v=>Math.min(100,v/mxv*100);
   r.innerHTML='<div><b>'+U.n+'</b><small>'+U.d+'</small></div><div><div class="gb"><i style="width:'+sc(S[U.k]).toFixed(1)+'%"></i><b style="left:'+sc(B[U.k]).toFixed(1)+'%;width:2px"></b></div><div class="pips">'+'Level '+l+' of '+UMAX+'</div></div>';
   const btn=document.createElement('button');btn.className='opt';if(l>=UMAX){btn.textContent='Maxed';btn.disabled=true}else{const k=upCost(l);btn.textContent='Upgrade · '+k;btn.disabled=coins<k;btn.onclick=()=>{if(coins<k)return;coins-=k;u[U.k]++;saveG();garageUI();toast(MODELS[myCar].n+' '+U.n+' level '+u[U.k])}}
   r.appendChild(btn);st.appendChild(r)});
@@ -786,7 +802,7 @@ $('joinCode').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.len
 $('rgo').onclick=()=>{if(NET.host)hostStart()};
 $('rleave').onclick=()=>{leaveNet();menu()};
 $('go').onclick=()=>{if(performance.now()-ovAt>300)(goAct||startSolo)()};
-$('lvb').onclick=showLevels;$('gab').onclick=showGarage;$('gbk').onclick=()=>{selUI();panel('pm')};$('gdrive').onclick=()=>{selUI();panel('pm');(goAct||startSolo)()};$('pvb').onclick=()=>panel('pm');
+$('lvb').onclick=showLevels;$('cdb').onclick=redeem;$('cdi').addEventListener('keydown',e=>{if(e.key=='Enter')redeem()});$('gab').onclick=showGarage;$('gbk').onclick=()=>{selUI();panel('pm')};$('gdrive').onclick=()=>{selUI();panel('pm');(goAct||startSolo)()};$('pvb').onclick=()=>panel('pm');
 $('mn').onclick=leaveRace;
 
 /* input + loop */
