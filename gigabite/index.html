@@ -83,9 +83,18 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function get(path) {
-  const r = await fetch(API + path);
-  if (!r.ok) throw new Error(`${r.status} on ${path}`);
-  return r.json();
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(API + path, {signal: ctl.signal});
+    if (!r.ok) throw new Error(`FTCScout answered ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('FTCScout took too long to answer');
+    throw e;
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 // FTC seasons start in September and are named by their starting year.
@@ -303,7 +312,7 @@ async function render(matches, code) {
 }
 
 function showError(e) {
-  $('content').innerHTML = `<div class="msg err">Couldn't load match data from FTCScout (${esc(e.message)}). Try Refresh in a bit.</div>`;
+  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying every minute.</div>`;
 }
 
 async function refresh() {
@@ -314,7 +323,8 @@ async function changeSeason() {
   try {
     await loadEvents($('season').value);
     await loadMatches();
-  } catch (e) { showError(e); }
+    return true;
+  } catch (e) { showError(e); return false; }
 }
 
 $('season').onchange = changeSeason;
@@ -324,13 +334,13 @@ $('refresh').onclick = refresh;
 (async () => {
   fillSeasons();
   loadTeam();
-  await changeSeason();
+  const ok = await changeSeason();
   // If there's nothing this season yet, fall back to last season.
-  if (!events.length) {
+  if (ok && !events.length) {
     $('season').value = currentSeason() - 1;
     await changeSeason();
   }
-  timer = setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  timer = setInterval(() => { if (!document.hidden) (events.length ? refresh() : changeSeason()); }, 60000);
 })();
 </script>
 </body>
