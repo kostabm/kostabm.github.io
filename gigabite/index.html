@@ -25,6 +25,10 @@
   .next{background:linear-gradient(135deg,#1b2050,#141830);border:1px solid rgba(139,123,255,.4);border-radius:20px;padding:20px}
   .next .title{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:20px;font-weight:700;margin-bottom:14px}
   .next .when{font-size:14px;font-weight:400;color:var(--dim)}
+  .clock{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:-4px 0 14px}
+  .clock .at{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .clock .cd{font-size:18px;font-weight:700;color:#7cf5c4}
+  .clock .late{flex-basis:100%;font-size:13px;color:var(--tie)}
   .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .side{border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
   .side.red{border-left:4px solid var(--red)}.side.blue{border-left:4px solid var(--blue)}
@@ -316,6 +320,33 @@ function result(m) {
   return {us, them, r: us > them ? 'W' : us < them ? 'L' : 'T'};
 }
 
+// ---- Next match timing ----
+function clockTime(d) {
+  const today = new Date().toDateString() === d.toDateString();
+  return d.toLocaleString([], today ? {hour:'numeric', minute:'2-digit'} : {weekday:'short', hour:'numeric', minute:'2-digit'});
+}
+
+function countdown(at) {
+  const min = Math.round((at - Date.now()) / 60000);
+  if (min > 90) { const h = Math.floor(min / 60), m = min % 60; return `in ${h} hr${m ? ' ' + m + ' min' : ''}`; }
+  if (min > 1) return `in ${min} min`;
+  if (min >= -1) return 'any minute now';
+  return 'should be on the field now';
+}
+
+// Compare the latest matches' real start times with their schedule.
+function scheduleDelay(all) {
+  const done = all.filter(m => m.actualStartTime && m.scheduledStartTime)
+    .sort((a, b) => new Date(b.actualStartTime) - new Date(a.actualStartTime)).slice(0, 3);
+  if (!done.length) return 0;
+  const d = done.map(m => (new Date(m.actualStartTime) - new Date(m.scheduledStartTime)) / 60000);
+  return Math.round(d.reduce((a, b) => a + b, 0) / d.length);
+}
+
+setInterval(() => {
+  for (const el of document.querySelectorAll('[data-at]')) el.textContent = countdown(+el.dataset.at);
+}, 15000);
+
 // ---- Win chances ----
 // Each team's strength is its OPR (points it adds to an alliance): a blend of its
 // season OPR and its OPR at this event, leaning on the event number as it plays more.
@@ -436,10 +467,15 @@ async function render(matches, code, all = matches) {
     const other = side === 'red' ? 'blue' : 'red';
     const partners = teamsOn(next, side).filter(n => n !== TEAM);
     const teamRow = n => `<div class="team${n === TEAM ? ' us' : ''}"><b>${n}</b><small>${esc(nm(n))}</small></div>`;
-    const when = fmtTime(next.scheduledStartTime);
+    const sched = next.scheduledStartTime ? new Date(next.scheduledStartTime) : null;
+    const delay = scheduleDelay(all || []);  // minutes behind (+) or ahead (-)
+    const est = sched && !isNaN(sched) ? new Date(sched.getTime() + (delay || 0) * 60000) : null;
+    const late = delay && Math.abs(delay) >= 3
+      ? `<span class="late">⏱ Field is running about ${Math.abs(delay)} min ${delay > 0 ? 'behind' : 'ahead of'} schedule (scheduled ${esc(clockTime(sched))})</span>` : '';
     html += `
       <div class="next">
-        <div class="title"><span>${matchLabel(next)} · ${side === 'red' ? '🔴 Red' : '🔵 Blue'} alliance</span><span class="when">${when ? esc(when) : ''}</span></div>
+        <div class="title"><span>${matchLabel(next)} · ${side === 'red' ? '🔴 Red' : '🔵 Blue'} alliance</span></div>
+        ${est ? `<div class="clock"><span class="at">Up at ${esc(clockTime(est))}</span><span class="cd" data-at="${est.getTime()}">${countdown(est.getTime())}</span>${late}</div>` : ''}
         <div class="sides">
           <div class="side ${side}"><h3>With Gigabite</h3>${teamsOn(next, side).map(teamRow).join('')}</div>
           <div class="side ${other}"><h3>Against</h3>${teamsOn(next, other).map(teamRow).join('')}</div>
