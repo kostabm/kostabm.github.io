@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
-<meta name="gb-version" content="2026-12-06.1">
+<script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
+<meta name="gb-version" content="2026-12-06.2">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -340,6 +341,69 @@
     .crow{grid-template-columns:1fr 80px 1fr;gap:6px}.crow b{min-width:34px;font-size:12px}
     .cmpsel{grid-template-columns:1fr}.cmpsel span{text-align:center}
   }
+
+  /* ---- result reveal ---- */
+  .reveal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(4,6,18,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:rfade .3s ease;cursor:pointer;overflow:hidden}
+  html.light .reveal{background:rgba(220,226,250,.75)}
+  @keyframes rfade{from{opacity:0}}
+  .rcard{position:relative;width:min(380px,calc(100vw - 32px));text-align:center;padding:26px 20px 22px;border-radius:26px;background:rgba(14,17,40,.97);border:2px solid var(--rc);box-shadow:0 0 60px color-mix(in srgb,var(--rc) 45%,transparent);animation:rpop .55s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes rpop{from{transform:scale(.6);opacity:0}}
+  .rcard small{display:block;font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.25em;color:var(--dim)}
+  .rcard .big{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(56px,18vw,84px);line-height:1.1;margin:8px 0 4px;color:var(--rc);text-shadow:0 0 30px color-mix(in srgb,var(--rc) 60%,transparent);animation:rpulse 1.2s ease-in-out 3}
+  @keyframes rpulse{50%{transform:scale(1.08)}}
+  .rcard .sc{font-family:Orbitron,sans-serif;font-size:30px;font-weight:800;margin:4px 0 12px}
+  .rcard .sc .x{color:var(--dim);font-size:20px;margin:0 8px}
+  .rcard .who{font-size:13px;color:var(--dim);line-height:1.5}
+  .rcard .tap{margin-top:14px;font-size:11px;color:var(--dim);opacity:.7}
+  .conf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cfall linear forwards}
+  @keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
+  /* ---- next event countdown ---- */
+  #countdown:empty{display:none}
+  .cd{position:relative;overflow:hidden;border-radius:22px;padding:20px 18px;text-align:center;margin-bottom:22px;border-color:rgba(139,123,255,.4);box-shadow:0 0 40px rgba(139,123,255,.15)}
+  .cd .lab{font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:.3em;color:var(--violet);text-transform:uppercase}
+  .cd h3{font-size:clamp(18px,5vw,22px);margin:6px 0 2px}
+  .cd .where{color:var(--dim);font-size:13px}
+  .cd .boxes{display:flex;justify-content:center;gap:clamp(6px,2.5vw,14px);margin:16px 0 4px}
+  .cd .boxes div{min-width:clamp(62px,18vw,82px);padding:10px 4px 8px;border-radius:14px;background:rgba(139,123,255,.1);border:1px solid rgba(139,123,255,.25)}
+  .cd .boxes b{display:block;font-family:Orbitron,sans-serif;font-weight:800;font-size:clamp(24px,7.5vw,34px);font-variant-numeric:tabular-nums}
+  .cd .boxes small{font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+  .cd .warn{margin-top:10px;font-size:12.5px;color:var(--tie)}
+  .cd .sub{margin-top:8px;font-size:12px;color:var(--dim)}
+
+  /* ---- light mode ---- */
+  html.light{--bg:#eef1fb;--card:rgba(255,255,255,.84);--line:rgba(40,50,120,.16);--txt:#151a3a;--dim:#5b628f;--red:#dc2449;--blue:#1d6ad1;--win:#0b9159;--loss:#d42446;--tie:#9a7200;--mint:#0a9369;--violet:#5a44e3;--pink:#cc3680}
+  html.light body::before{background:linear-gradient(rgba(40,60,160,.06) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(40,60,160,.06) 1px,transparent 1px) 0 0/32px 32px}
+  html.light body::after{opacity:.5}
+  html.light .logo{filter:invert(1) hue-rotate(180deg) drop-shadow(0 4px 14px rgba(90,68,227,.3))}
+  html.light h1 span{filter:none}
+  html.light .next{background:linear-gradient(150deg,rgba(236,233,255,.97),rgba(255,255,255,.94));box-shadow:0 10px 40px rgba(40,50,120,.12)}
+  html.light .side{background:rgba(244,246,255,.95)}
+  html.light #toast{background:rgba(255,255,255,.98);box-shadow:0 10px 40px rgba(20,30,80,.25)}
+  html.light .chart .pt{stroke:#fff}
+  html.light .stream.pin,html.light .reveal .rcard{background:#fff}
+  html.light .glass,html.light .stat,html.light .match{box-shadow:0 2px 14px rgba(40,50,120,.07)}
+  html.light .next{box-shadow:0 0 0 1px rgba(30,40,110,0.048) inset,0 10px 50px -10px color-mix(in srgb,var(--al) 45%,transparent)}
+  html.light .field{background:rgba(30,40,110,0.096)}
+  html.light .rk{background:rgba(30,40,110,0.112)}
+  html.light .match:hover{border-color:rgba(30,40,110,0.350)}
+  html.light .match::before{background:rgba(30,40,110,0.192)}
+  html.light .res.U{background:rgba(30,40,110,0.112)}
+  html.light .scout td{border-top:1px solid rgba(30,40,110,0.064)}
+  html.light .scout td small.last{color:#4a5180}
+  html.light .pside{background:rgba(30,40,110,0.048)}
+  html.light .chart .grid{stroke:rgba(30,40,110,0.128)}
+  html.light .chart .sep{stroke:rgba(30,40,110,0.224)}
+  html.light .stbl td{border-top:1px solid rgba(30,40,110,0.080)}
+  html.light .favc .fs{color:#3c4370}
+  html.light .past summary{color:#3c4370}
+  html.light .past .yr div{color:#3c4370}
+  html.light .lb td{border-top:1px solid rgba(30,40,110,0.080)}
+  html.light .lb tr.row:hover td{background:rgba(30,40,110,0.048)}
+  html.light .crow{border-top:1px solid rgba(30,40,110,0.080)}
+  html.light .crow .bar2{background:rgba(30,40,110,0.096)}
+  html.light .h2h .hm{border-top:1px solid rgba(30,40,110,0.080)}
+  html.light .ev{background:rgba(30,40,110,0.048)}
+  html.light .ev .en .tag{color:#3c4370}
 </style>
 </head>
 <body>
@@ -360,8 +424,10 @@
     <button id="refresh">↻ Refresh</button>
     <button id="alerts">🔔 Alerts off</button>
     <button id="fav">☆ Favorite</button>
+    <button id="theme" aria-label="Switch light or dark mode">☀️ Light</button>
   </div>
 
+  <div id="countdown"></div>
   <div id="favs"></div>
   <div id="content"><div class="msg">Loading matches…</div></div>
   <div id="seasonbox"></div>
@@ -749,7 +815,7 @@ function fieldStatus(all, next) {
   const mine = order.indexOf(next);
   if (cur < 0 || mine < 0) return '';
   const away = mine - cur;
-  const txt = away <= 0 ? `<b>${esc(TNAME)} is up now!</b> 🤖`
+  const txt = away <= 0 ? `<b>${esc(TNAME)} is up now!</b> 🤖 The score pops up here the moment it's posted.`
     : `Field is on <b>${matchLabel(order[cur])}</b> · ${esc(TNAME)} is ${away === 1 ? '<b>next</b>' : `<b>${away} matches</b> away`}`;
   return `<div class="field${away <= 0 ? ' now' : ''}">${txt}</div>`;
 }
@@ -954,6 +1020,8 @@ async function render(matches, code, all = matches) {
   $('live').classList.toggle('on', !!next && sameDay(next.scheduledStartTime));
   if (html !== lastHtml || !$('content').querySelector('.stats')) { $('content').innerHTML = html; lastHtml = html; }
   checkAlerts(all || [], next, code);
+  if (typeof revealCheck === 'function') revealCheck(matches, code);
+  if (typeof drawCountdown === 'function') drawCountdown();
   requestAnimationFrame(() => setTimeout(() => document.body.classList.add('ready'), 1200));
 }
 
@@ -1746,6 +1814,7 @@ function afterSeason() {
   drawAwards(true).catch(() => {});
   drawHub().catch(() => {});
   drawFavs(true).catch(() => {});
+  if (typeof drawCountdown === 'function') drawCountdown(true).catch(() => {});
 }
 setInterval(() => {
   if (document.hidden) return;
@@ -1753,6 +1822,105 @@ setInterval(() => {
   if (Date.now() - NV.at > 180000) drawHub(true).catch(() => {});
 }, 10000);
 setInterval(() => { if (!document.hidden) drawAwards(true).catch(() => {}); }, 300000);
+</script>
+<script>
+// ===================== Light mode =====================
+function paintTheme() {
+  const light = document.documentElement.classList.contains('light');
+  $('theme').textContent = light ? '🌙 Dark' : '☀️ Light';
+  document.querySelector('meta[name=theme-color]').content = light ? '#eef1fb' : '#070914';
+}
+$('theme').onclick = () => {
+  const light = document.documentElement.classList.toggle('light');
+  localStorage.setItem('gb-theme', light ? 'light' : 'dark');
+  paintTheme();
+};
+paintTheme();
+
+// ===================== Live result reveal =====================
+const seen = {key: '', set: null};
+function revealCheck(ours, code) {
+  const k = TEAM + ':' + $('season').value + ':' + code;
+  const done = ours.filter(m => m.hasBeenPlayed && m.scores && result(m));
+  if (seen.key !== k) { seen.key = k; seen.set = new Set(done.map(matchLabel)); return; }   // first look: no pop-up for old results
+  const fresh = done.filter(m => !seen.set.has(matchLabel(m)));
+  fresh.forEach(m => seen.set.add(matchLabel(m)));
+  if (fresh.length) showReveal(fresh[fresh.length - 1]);
+}
+function showReveal(m) {
+  const r = result(m), side = sideOf(m), other = side === 'red' ? 'blue' : 'red';
+  const word = {W: 'WIN', L: 'LOSS', T: 'TIE'}[r.r], col = {W: 'var(--win)', L: 'var(--loss)', T: 'var(--tie)'}[r.r];
+  const wth = teamsOn(m, side).filter(n => n !== TEAM), vs = teamsOn(m, other);
+  document.querySelector('.reveal')?.remove();
+  const el = document.createElement('div');
+  el.className = 'reveal';
+  el.innerHTML = `<div class="rcard" style="--rc:${col}"><small>${esc(TNAME)} · ${matchLabel(m)} result</small>
+    <div class="big">${word}</div>
+    <div class="sc"><span style="color:var(--${side})">${r.us}</span><span class="x">–</span><span style="color:var(--${other})">${r.them}</span></div>
+    <div class="who">${side === 'red' ? 'Red' : 'Blue'} with ${wth.join(', ') || '–'}<br>vs ${vs.join(', ')}</div>
+    <div class="tap">tap anywhere to close</div></div>`;
+  if (r.r === 'W') {
+    const cols = ['#7cf5c4', '#8b7bff', '#ff7ab6', '#ffd23d', '#3d9bff'];
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('i');
+      c.className = 'conf';
+      c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 5]};animation-duration:${2 + Math.random() * 2.5}s;animation-delay:${Math.random() * .8}s;transform:rotate(${Math.random() * 360}deg)`;
+      el.appendChild(c);
+    }
+  }
+  const close = () => { el.remove(); clearTimeout(t); };
+  el.onclick = close;
+  const t = setTimeout(close, 12000);
+  document.body.appendChild(el);
+  try { navigator.vibrate && navigator.vibrate(r.r === 'W' ? [120, 60, 120, 60, 300] : [300]); } catch {}
+  if (alertsOn() && 'Notification' in window && Notification.permission === 'granted') {
+    const opts = {body: `${r.us}–${r.them} · ${side === 'red' ? 'Red' : 'Blue'} alliance`, icon: 'apple-touch-icon.png', tag: 'gigabite-result-' + matchLabel(m)};
+    navigator.serviceWorker?.getRegistration().then(reg => reg ? reg.showNotification(`${TNAME} ${matchLabel(m)}: ${word}!`, opts) : new Notification(`${TNAME} ${matchLabel(m)}: ${word}!`, opts)).catch(() => {});
+  }
+}
+
+// ===================== Next event countdown =====================
+let cdTarget = null, cdBusy = false, cdAt = 0;
+async function drawCountdown(force) {
+  if (cdBusy || (!force && Date.now() - cdAt < 60000)) return;
+  cdBusy = true; cdAt = Date.now();
+  try {
+    const box = $('countdown'), season = $('season').value, today = todayStr();
+    if (season !== String(currentSeason())) { box.innerHTML = ''; cdTarget = null; return; }
+    const evs = await nvEvents(season).catch(() => []);
+    const ours = await teamEventCodes(season, TEAM);
+    const byCode = new Map(evs.map(e => [e.code, e]));
+    const mine = events.map(e => ({...e, ...(byCode.get(e.code) || {})})).concat(evs.filter(e => ours.includes(e.code) && !events.some(x => x.code === e.code)));
+    if (mine.some(e => e.start && e.start <= today && today <= (e.end || e.start))) { box.innerHTML = ''; cdTarget = null; return; }  // event day: the tracker takes over
+    let next = mine.filter(e => (e.start || '') > today).sort((a, b) => a.start.localeCompare(b.start))[0], reg = true;
+    if (!next) {
+      const lg = (evs.find(e => ours.includes(e.code) && e.leagueCode) || {}).leagueCode || ((NV_TEAMS.get(TEAM) || {}).region === 'Southern Nevada' ? 'SN' : 'NN');
+      next = evs.find(e => e.start > today && (e.leagueCode === lg || e.type === 'Championship') && !/Kickoff|DemoExhibition/.test(e.type));
+      reg = false;
+    }
+    if (!next) { box.innerHTML = ''; cdTarget = null; return; }
+    cdTarget = new Date(next.start + 'T08:00:00');
+    const d = new Date(next.start + 'T12:00:00');
+    const multi = next.end && next.end !== next.start;
+    box.innerHTML = `<div class="cd glass"><div class="lab">Next event</div>
+      <h3>${esc(next.name || next.code)}</h3>
+      <div class="where">${d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'})}${multi ? ' – ' + new Date(next.end + 'T12:00:00').toLocaleDateString([], {weekday: 'long', day: 'numeric'}) : ''}${next.venue ? ' · ' + esc(next.venue) : ''}${next.city ? ', ' + esc(next.city) : ''}</div>
+      <div class="boxes"><div><b data-cd="d">–</b><small>Days</small></div><div><b data-cd="h">–</b><small>Hours</small></div><div><b data-cd="m">–</b><small>Min</small></div><div><b data-cd="s">–</b><small>Sec</small></div></div>
+      ${reg ? '' : `<div class="warn">${esc(TNAME)} isn't signed up yet. This is the next ${next.type === 'Championship' ? '' : (next.leagueCode === 'SN' ? 'Southern' : 'Northern') + ' '}event.</div>`}
+      <div class="sub">Counting down to 8:00 AM on the first day. On event day this switches to live match tracking.</div></div>`;
+    tickCountdown();
+  } finally { cdBusy = false; }
+}
+function tickCountdown() {
+  if (!cdTarget) return;
+  let ms = Math.max(0, cdTarget - Date.now());
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+  const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4), s = Math.floor((ms - m * 6e4) / 1000);
+  const set = (k, v) => { const el = document.querySelector(`[data-cd="${k}"]`); if (el && el.textContent !== String(v)) el.textContent = v; };
+  set('d', d); set('h', String(h).padStart(2, '0')); set('m', String(m).padStart(2, '0')); set('s', String(s).padStart(2, '0'));
+}
+setInterval(tickCountdown, 1000);
 </script>
 <script>
 // ===================== Self-update =====================
