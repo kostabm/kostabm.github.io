@@ -514,7 +514,25 @@ const region = c => SOUTH.test((c || '').trim()) ? 'Southern Nevada' : NORTH.tes
 
 // Team menu: Nevada teams only (plus Gigabite, which competes in Nevada).
 let NV_TEAMS = new Map();   // number -> {number, name, city, region}
-const nvTeamsP = get('/teams/search?region=USNV&limit=500').then(list => {
+// Teams still around: signed up for a Nevada event this season or last, or brand-new rookies.
+// Checked against FTCScout and remembered for 12 hours.
+async function activeTeams() {
+  const season = currentSeason();
+  try {
+    const c = JSON.parse(localStorage.getItem('gb-active') || 'null');
+    if (c && c.season === season && Date.now() - c.at < 432e5 && c.list.length) return new Set(c.list);
+  } catch {}
+  const set = new Set();
+  for (const s of [season, season - 1]) {
+    const evs = await get(`/events/search/${s}?region=USNV`);
+    const lists = await Promise.all(evs.map(e => get(`/events/${s}/${e.code}/teams`).catch(() => [])));
+    lists.flat().forEach(t => set.add(t.teamNumber));
+  }
+  if (set.size) localStorage.setItem('gb-active', JSON.stringify({season, at: Date.now(), list: [...set]}));
+  return set;
+}
+const nvTeamsP = Promise.all([get('/teams/search?region=USNV&limit=500'), activeTeams().catch(() => null)]).then(([all, active]) => {
+  const list = active && active.size ? all.filter(t => active.has(t.number) || (t.rookieYear || 0) >= currentSeason()) : all;
   const map = new Map(list.map(t => [t.number, {...t, region: region(t.city)}]));
   map.set(HOME, {...(map.get(HOME) || {}), number: HOME, name: 'Gigabite', city: 'South Lake Tahoe', region: 'Northern Nevada'});
   if (!map.has(TEAM)) map.set(TEAM, {number: TEAM, name: TNAME, region: 'Other'});
