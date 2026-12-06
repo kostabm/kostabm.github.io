@@ -70,7 +70,7 @@
 
   <div id="content"><div class="msg">Loading matches…</div></div>
 
-  <footer>Data from <a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a> · refreshes every minute · <span id="updated"></span></footer>
+  <footer>Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every minute · <span id="updated"></span></footer>
 </div>
 
 <script>
@@ -78,6 +78,14 @@ const TEAM = 20681;
 const API = 'https://api.ftcscout.org/rest/v1';
 const LEVEL = {Quals:0, Semis:1, DoubleElim:1, Finals:2};
 const names = new Map();
+let local = null;  // official FIRST data saved by the site's GitHub Action (gigabite/data.json)
+
+async function loadLocal() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
+    local = r.ok ? await r.json() : null;
+  } catch { local = null; }
+}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -104,6 +112,7 @@ function currentSeason() {
 }
 
 async function teamName(n) {
+  if (local && local.names && local.names[n]) return local.names[n];
   if (names.has(n)) return names.get(n);
   const p = get(`/teams/${n}`).then(t => t.name || '').catch(() => '');
   names.set(n, p);
@@ -149,6 +158,7 @@ function fmtDate(t) {
 }
 
 let events = [];   // [{code, name, start}]
+let source = 'ftcscout';
 let timer;
 
 async function loadTeam() {
@@ -201,8 +211,11 @@ async function findEventCodes(season) {
 
 async function loadEvents(season) {
   $('content').innerHTML = '<div class="msg">Loading events…</div>';
-  const codes = await findEventCodes(season);
-  const list = await Promise.all(codes.map(async code => {
+  await loadLocal();
+  let list;
+  if (local && String(local.season) === String(season) && (local.events || []).length) {
+    list = local.events.map(e => ({code: e.code, name: e.name, start: e.start, official: true}));
+  } else list = await Promise.all((await findEventCodes(season)).map(async code => {
     const p = {eventCode: code};
     try {
       const e = await get(`/events/${season}/${p.eventCode}`);
@@ -243,12 +256,26 @@ async function loadMatches() {
     $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for Gigabite yet.<br>It can lag behind during competitions. This page will keep checking every minute.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
     return;
   }
-  const all = await get(`/events/${season}/${code}/matches`);
+  let all;
+  const ev = events.find(e => e.code === code);
+  if (ev && ev.official) {
+    await loadLocal();
+    const le = local && (local.events || []).find(e => e.code === code);
+    all = le ? le.matches : [];
+    source = 'official';
+  } else {
+    all = await get(`/events/${season}/${code}/matches`);
+    source = 'ftcscout';
+  }
   const ours = (all || [])
     .filter(m => (m.teams || []).some(t => t.teamNumber === TEAM))
     .sort(cmp);
   render(ours, code);
-  $('updated').textContent = 'updated ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const when = source === 'official' && local && local.updated ? new Date(local.updated) : new Date();
+  $('updated').textContent = 'updated ' + when.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  $('src').innerHTML = source === 'official'
+    ? '<a href="https://ftc-events.firstinspires.org/' + season + '/team/' + TEAM + '" target="_blank" rel="noopener">FTC Events</a> (official)'
+    : '<a href="https://ftcscout.org/teams/' + TEAM + '" target="_blank" rel="noopener">FTCScout</a>';
 }
 
 function sideOf(m) {
