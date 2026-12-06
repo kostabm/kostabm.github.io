@@ -1,12 +1,12 @@
 """Fetch Gigabite (FTC 20681) matches from FIRST's official FTC Events API
-and write them to gigabite/data.json for the tracker page.
+and write them to gigabite-tracker/data.json for the tracker page.
 
 Needs FTC_API_USER and FTC_API_KEY (from ftc-events.firstinspires.org/services/API).
 """
 import base64, datetime, json, os, sys, urllib.error, urllib.request
 
 TEAM = 20681
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "gigabite", "data.json")
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "gigabite-tracker", "data.json")
 
 user, key = os.environ.get("FTC_API_USER"), os.environ.get("FTC_API_KEY")
 if not user or not key:
