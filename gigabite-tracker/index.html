@@ -43,6 +43,8 @@
   .live i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite}
   @keyframes blink{50%{opacity:.25}}
 
+  [hidden]{display:none!important}
+  #team{max-width:min(100%,320px)}
   .bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:18px 0 26px}
   select,button{font:inherit;font-size:14px;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:100%}
   button:hover,select:hover{border-color:rgba(124,245,196,.5)}
@@ -165,22 +167,6 @@
   .scout tr.gap td{padding:2px;border:0}
   .snote{display:block;color:var(--dim);font-size:11.5px;margin-top:8px;line-height:1.4}
 
-  /* ---- stream ---- */
-  #stream{margin-bottom:18px}
-  .streambar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-radius:16px;padding:10px 14px;font-size:14px;color:var(--dim)}
-  .streambar button,.sbtns button,.sbtns a{font-size:12.5px;padding:6px 10px;border-radius:10px;color:var(--txt);text-decoration:none;background:rgba(255,255,255,.06);border:1px solid var(--line);cursor:pointer;white-space:nowrap}
-  .stream{border-radius:18px;padding:12px;transition:none}
-  .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-  .shead b{display:flex;align-items:center;gap:8px;font-family:Orbitron,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
-  .shead .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite}
-  .sbtns{display:flex;gap:6px;flex-wrap:wrap}
-  .player{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
-  .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .watch{display:block;text-align:center;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,77,109,.25),rgba(139,123,255,.25));color:var(--txt);font-weight:700;text-decoration:none}
-  .stream.pin{position:fixed;right:12px;bottom:12px;width:min(320px,62vw);z-index:50;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,.6);background:rgba(12,14,34,.92)}
-  .stream.pin .shead{margin-bottom:6px}.stream.pin .shead b{font-size:10px}
-  .stream.pin .sbtns a,.stream.pin .sbtns button:not([data-act=pin]){display:none}
-
   /* ---- alerts + toast ---- */
   #alerts.on{border-color:rgba(124,245,196,.55);color:var(--mint);box-shadow:0 0 16px rgba(124,245,196,.18)}
   #toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);z-index:60;width:min(400px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:rgba(18,22,50,.96);border:1px solid rgba(124,245,196,.45);box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:14px;line-height:1.45;transition:transform .35s cubic-bezier(.2,.8,.2,1);cursor:pointer}
@@ -270,22 +256,22 @@
 <body>
 <div class="wrap">
   <header>
-    <img class="logo" src="logo.png" alt="Gigabite logo" width="154" height="180">
-    <div class="badge"><span class="hex"></span>FTC 20681</div>
+    <img class="logo" id="logo" src="logo.png" alt="Gigabite logo" width="154" height="180">
+    <div class="badge"><span class="hex"></span><span id="badgeNum">FTC 20681</span></div>
     <h1><span id="teamName">Gigabite</span></h1>
     <div class="loc" id="teamLoc"></div>
-    <a class="site" href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">🌐 gigabiterobotics.com <span>↗</span></a>
+    <a class="site" id="site" href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">🌐 gigabiterobotics.com <span>↗</span></a>
     <div><div class="live" id="live"><i></i>LIVE</div></div>
   </header>
 
   <div class="bar">
+    <select id="team" aria-label="Team"><option value="20681">20681 · Gigabite</option></select>
     <select id="season" aria-label="Season"></select>
     <select id="event" aria-label="Event"></select>
     <button id="refresh">↻ Refresh</button>
     <button id="alerts">🔔 Alerts off</button>
   </div>
 
-  <div id="stream"></div>
   <div id="content"><div class="msg">Loading matches…</div></div>
   <div id="seasonbox"></div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -294,11 +280,19 @@
     <b>💡 Have an idea to make this better?</b>
     <span>Email any suggestions or improvements to <a id="mail" href="#">this address</a></span>
   </div>
-  <footer><a href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">Gigabite Robotics</a> · Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every 10 seconds · <span id="updated"></span></footer>
+  <footer><a href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">Gigabite Robotics</a> · Data from <span id="src"><a id="srcA" href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every 10 seconds · <span id="updated"></span></footer>
 </div>
 
 <script>
-const TEAM = 20681;
+const HOME = 20681;
+const TEAM = (() => {
+  const q = +new URLSearchParams(location.search).get('team');
+  const saved = +localStorage.getItem('gb-team');
+  const n = q || saved || HOME;
+  return Number.isInteger(n) && n > 0 && n < 100000 ? n : HOME;
+})();
+const IS_HOME = TEAM === HOME;
+let TNAME = IS_HOME ? 'Gigabite' : 'Team ' + TEAM;
 (() => {
   const a = ['bojsenmollerkosta7', 'gmail.com'].join('@');
   const el = document.getElementById('mail');
@@ -311,6 +305,7 @@ const names = new Map();
 let local = null;  // official FIRST data saved by the site's GitHub Action (gigabite-tracker/data.json)
 
 async function loadLocal() {
+  if (!IS_HOME) { local = null; return; }
   try {
     const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
     local = r.ok ? await r.json() : null;
@@ -407,9 +402,45 @@ async function loadTeam() {
   try {
     const t = await get(`/teams/${TEAM}`);
     $('teamLoc').textContent = [t.schoolName, [t.city, t.state || t.stateProv, t.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    names.set(TEAM, Promise.resolve('Gigabite'));
+    if (!IS_HOME && t.name) { TNAME = t.name; document.querySelectorAll('.tname').forEach(e => e.textContent = TNAME); paintHeader(); }
+    names.set(TEAM, Promise.resolve(TNAME));
   } catch {}
 }
+function paintHeader() {
+  $('teamName').textContent = TNAME;
+  $('badgeNum').textContent = 'FTC ' + TEAM;
+  $('logo').hidden = !IS_HOME;
+  $('site').hidden = !IS_HOME;
+  $('srcA').href = 'https://ftcscout.org/teams/' + TEAM;
+  document.title = `${TNAME} ${TEAM} · Match Tracker`;
+}
+paintHeader();
+
+// Team menu: Nevada teams only (plus Gigabite, which competes in Nevada).
+async function fillTeams() {
+  const sel = $('team');
+  sel.value = String(TEAM);
+  if (sel.value !== String(TEAM)) { const o = new Option(`${TEAM} · ${TNAME}`, TEAM); sel.add(o); sel.value = String(TEAM); }
+  try {
+    const list = await get('/teams/search?region=USNV&limit=500');
+    const map = new Map(list.map(t => [t.number, t.name || '']));
+    map.set(HOME, 'Gigabite');
+    if (!map.has(TEAM)) map.set(TEAM, TNAME);
+    sel.innerHTML = '';
+    [...map].sort((a, b) => a[0] - b[0]).forEach(([n, name]) => {
+      sel.add(new Option(`${n} · ${name}${n === HOME ? ' ⭐' : ''}`, n));
+      if (n !== HOME && name) names.set(n, Promise.resolve(name));
+    });
+    sel.value = String(TEAM);
+  } catch {}
+}
+$('team').onchange = () => {
+  const n = +$('team').value;
+  localStorage.setItem('gb-team', n);
+  const u = new URL(location.href);
+  n === HOME ? u.searchParams.delete('team') : u.searchParams.set('team', n);
+  location.href = u.href;
+};
 
 function fillSeasons() {
   const now = currentSeason();
@@ -461,7 +492,7 @@ async function loadEvents(season) {
     const p = {eventCode: code};
     try {
       const e = await get(`/events/${season}/${p.eventCode}`);
-      return {code: p.eventCode, name: e.name || p.eventCode, start: e.start || '', type: e.type || '', stream: eventStream(e)};
+      return {code: p.eventCode, name: e.name || p.eventCode, start: e.start || '', type: e.type || ''};
     } catch {
       return {code: p.eventCode, name: p.eventCode, start: ''};
     }
@@ -496,7 +527,7 @@ async function loadMatches() {
   const season = $('season').value;
   const code = $('event').value;
   if (!code || !events.length) {
-    $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for Gigabite yet.<br>It can lag behind during competitions. This page will keep checking.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
+    $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for ${esc(TNAME)} yet.<br>It can lag behind during competitions. This page will keep checking.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See ${esc(TNAME)} on the official FTC Events site →</a></div>`;
     return;
   }
   let all;
@@ -514,7 +545,6 @@ async function loadMatches() {
     .filter(m => (m.teams || []).some(t => t.teamNumber === TEAM))
     .sort(cmp);
   await render(ours, code, all || []);
-  renderStream();
   const when = source === 'official' && local && local.updated ? new Date(local.updated) : new Date();
   $('updated').textContent = 'updated ' + when.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   $('src').innerHTML = source === 'official'
@@ -596,8 +626,8 @@ function fieldStatus(all, next) {
   const mine = order.indexOf(next);
   if (cur < 0 || mine < 0) return '';
   const away = mine - cur;
-  const txt = away <= 0 ? `<b>Gigabite is up now!</b> 🤖`
-    : `Field is on <b>${matchLabel(order[cur])}</b> · Gigabite is ${away === 1 ? '<b>next</b>' : `<b>${away} matches</b> away`}`;
+  const txt = away <= 0 ? `<b>${esc(TNAME)} is up now!</b> 🤖`
+    : `Field is on <b>${matchLabel(order[cur])}</b> · ${esc(TNAME)} is ${away === 1 ? '<b>next</b>' : `<b>${away} matches</b> away`}`;
   return `<div class="field${away <= 0 ? ' now' : ''}">${txt}</div>`;
 }
 
@@ -748,7 +778,7 @@ async function render(matches, code, all = matches) {
         ${fieldStatus(all || [], next)}
         ${est ? `<div class="clock"><span class="at">Up at ${esc(clockTime(est))}</span><span class="cd" data-at="${est.getTime()}">${countdown(est.getTime())}</span>${late}</div>` : ''}
         <div class="sides">
-          <div class="side ${side}"><h3>With Gigabite</h3>${teamsOn(next, side).map(teamRow).join('')}</div>
+          <div class="side ${side}"><h3>With ${esc(TNAME)}</h3>${teamsOn(next, side).map(teamRow).join('')}</div>
           <div class="side ${other}"><h3>Against</h3>${teamsOn(next, other).map(teamRow).join('')}</div>
         </div>
         <div class="partner">${partners.length
@@ -769,7 +799,7 @@ async function render(matches, code, all = matches) {
         </div>` : '')(odds(next))}
       </div>`;
   } else {
-    html += `<div class="msg">All of Gigabite's matches at this event are done${played.length ? ` · final record ${w}W ${l}L ${t}T` : ''}.</div>`;
+    html += `<div class="msg">All of ${esc(TNAME)}'s matches at this event are done${played.length ? ` · final record ${w}W ${l}L ${t}T` : ''}.</div>`;
   }
 
   const row = m => {
@@ -805,7 +835,7 @@ async function render(matches, code, all = matches) {
 }
 
 function showError(e) {
-  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
+  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See ${esc(TNAME)} on the official FTC Events site →</a></div>`;
 }
 
 let busy = false, shown = false, lastHtml = '', lastStr = null;
@@ -839,91 +869,13 @@ $('refresh').onclick = () => refresh();
 
 (async () => {
   fillSeasons();
-  loadTeam();
+  fillTeams();
+  await loadTeam();
   await changeSeason();
   timer = setInterval(() => { if (!document.hidden) { events.length ? refresh(true) : changeSeason(); loadSeason(false); } }, 10000);
 })();
 </script>
 <script>
-// ===================== Live stream =====================
-function eventStream(e) {
-  if (!e) return '';
-  if (e.liveStreamURL) return e.liveStreamURL;
-  const w = Array.isArray(e.webcasts) ? e.webcasts[0] : null;
-  return w ? (typeof w === 'string' ? w : (w.url || w.link || '')) : '';
-}
-const streamKey = code => `gb-stream:${$('season').value}:${code}`;
-function safeUrl(raw) {
-  try { const u = new URL(raw); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; }
-}
-function embedFor(raw) {
-  const u = safeUrl(raw);
-  if (!u) return null;
-  const h = u.hostname.replace(/^(www|m)\./, '');
-  const yt = id => /^[\w-]{6,}$/.test(id) ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1` : null;
-  if (h === 'youtu.be') return yt(u.pathname.slice(1).split('/')[0]);
-  if (h === 'youtube.com') {
-    if (u.searchParams.get('v')) return yt(u.searchParams.get('v'));
-    let m = u.pathname.match(/^\/(live|embed|shorts)\/([\w-]{6,})/);
-    if (m && m[2] !== 'live_stream') return yt(m[2]);
-    m = u.pathname.match(/^\/channel\/(UC[\w-]+)/);
-    if (m) return `https://www.youtube.com/embed/live_stream?channel=${m[1]}&autoplay=1&mute=1&playsinline=1`;
-    return null;
-  }
-  if (h === 'twitch.tv') {
-    const ch = u.pathname.split('/')[1];
-    if (ch && /^\w+$/.test(ch) && !['videos', 'directory'].includes(ch))
-      return `https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true`;
-  }
-  return null;
-}
-let streamPinned = false;
-function renderStream(force) {
-  const box = $('stream'), code = $('event').value;
-  const ev = events.find(e => e.code === code);
-  if (!ev) { box.innerHTML = ''; box.dataset.sig = ''; return; }
-  const mine = localStorage.getItem(streamKey(code));
-  const url = mine || ev.stream || '';
-  const sig = code + '|' + url;
-  if (!force && box.dataset.sig === sig) return;  // don't reload a playing video
-  box.dataset.sig = sig;
-  const u = safeUrl(url);
-  if (!u) {
-    box.innerHTML = `<div class="streambar glass"><span>📺 No livestream link for this event yet.</span><button data-act="set">+ Add stream link</button></div>`;
-    return;
-  }
-  const em = embedFor(url);
-  box.innerHTML = `
-    <div class="stream glass${streamPinned && em ? ' pin' : ''}">
-      <div class="shead"><b><i class="dot"></i>Live stream</b>
-        <span class="sbtns">${em ? `<button data-act="pin">${streamPinned ? '⤢ Back to page' : '📌 Mini player'}</button>` : ''}
-        <a href="${esc(u.href)}" target="_blank" rel="noopener">Open ↗</a>
-        <button data-act="set">Change</button>${mine ? '<button data-act="clear">Remove</button>' : ''}</span></div>
-      ${em ? `<div class="player"><iframe src="${esc(em)}" title="Event livestream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-           : `<a class="watch" href="${esc(u.href)}" target="_blank" rel="noopener">▶ Watch live ↗</a><small class="snote">This link can't play inside the page, so it opens in a new tab. A link to the live video itself (not the channel page) can play here.</small>`}
-    </div>`;
-}
-$('stream').addEventListener('click', e => {
-  const act = e.target.closest('[data-act]')?.dataset.act;
-  if (!act) return;
-  const code = $('event').value;
-  if (act === 'set') {
-    const cur = localStorage.getItem(streamKey(code)) || (events.find(x => x.code === code) || {}).stream || '';
-    const v = prompt("Paste the YouTube or Twitch link for this event's livestream:", cur);
-    if (v == null) return;
-    if (v.trim() && !safeUrl(v.trim())) { toast('That doesn\'t look like a web link. Copy the whole link starting with https://'); return; }
-    v.trim() ? localStorage.setItem(streamKey(code), v.trim()) : localStorage.removeItem(streamKey(code));
-    renderStream(true);
-  } else if (act === 'clear') {
-    localStorage.removeItem(streamKey(code)); renderStream(true);
-  } else if (act === 'pin') {
-    streamPinned = !streamPinned;
-    const card = $('stream').querySelector('.stream');
-    card.classList.toggle('pin', streamPinned);   // CSS only, so the video keeps playing
-    e.target.closest('[data-act]').textContent = streamPinned ? '⤢ Back to page' : '📌 Mini player';
-  }
-});
-
 // ===================== Match alerts =====================
 let audioCtx = null;
 const alertsOn = () => localStorage.getItem('gb-alerts') === 'on';
@@ -937,7 +889,7 @@ $('alerts').onclick = async () => {
   if ('Notification' in window) { try { perm = await Notification.requestPermission(); } catch { perm = Notification.permission; } }
   localStorage.setItem('gb-alerts', 'on'); paintAlertBtn();
   const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
-  toast(perm === 'granted' ? "Alerts on! You'll get a notification at 2 matches away and when Gigabite is up."
+  toast(perm === 'granted' ? `Alerts on! You'll get a notification at 2 matches away and when ${esc(TNAME)} is up.`
     : ios ? 'Alerts on in this page. For phone notifications on iPhone: Share → Add to Home Screen, then open it from there.'
     : 'Alerts on in this page (beep + vibrate). Allow notifications in your browser to get them outside the page too.');
 };
@@ -974,15 +926,15 @@ function checkAlerts(all, next, code) {
   if (away == null) return;
   const stage = away <= 0 ? 'now' : away <= 2 ? 'soon' : null;
   if (!stage) return;
-  const key = `${$('season').value}:${code}:${matchLabel(next)}`;
+  const key = `${TEAM}:${$('season').value}:${code}:${matchLabel(next)}`;
   let done = [];
   try { done = JSON.parse(localStorage.getItem('gb-alerted') || '[]'); } catch {}
   if (done.includes(key + ':' + stage) || (stage === 'soon' && done.includes(key + ':now'))) return;
   done.push(key + ':' + stage);
   localStorage.setItem('gb-alerted', JSON.stringify(done.slice(-60)));
   const side = sideOf(next) === 'red' ? 'Red' : 'Blue';
-  if (stage === 'now') notify(`Gigabite is up now! ${matchLabel(next)}`, `${side} alliance. Good luck! 🤖`);
-  else notify(`Gigabite is ${away === 1 ? 'next' : away + ' matches away'}`, `${matchLabel(next)} on the ${side} alliance. Get to the queue!`);
+  if (stage === 'now') notify(`${TNAME} is up now! ${matchLabel(next)}`, `${side} alliance. Good luck! 🤖`);
+  else notify(`${TNAME} is ${away === 1 ? 'next' : away + ' matches away'}`, `${matchLabel(next)} on the ${side} alliance. Get to the queue!`);
 }
 let toastTimer;
 function toast(html, big) {
@@ -1132,8 +1084,8 @@ function playoffHTML(all, rankOf, nm) {
   };
   const ourNext = po.find(m => !m.hasBeenPlayed && m.teams.some(t => t.teamNumber === TEAM));
   const head = ourCap
-    ? `<div class="pnote">Gigabite is on <b>Alliance ${seed.get(ourCap)}</b> (${[...members.get(ourCap)].join(', ')}).${ourNext ? ` Next: <b>${matchLabel(ourNext)}</b> vs Alliance ${seed.get(allyOf.get(ourNext.teams.find(t => t.teamNumber !== TEAM && allyOf.get(t.teamNumber) !== ourCap).teamNumber))}.` : ''}</div>`
-    : `<div class="pnote">Gigabite isn't in the playoffs at this event.</div>`;
+    ? `<div class="pnote">${esc(TNAME)} is on <b>Alliance ${seed.get(ourCap)}</b> (${[...members.get(ourCap)].join(', ')}).${ourNext ? ` Next: <b>${matchLabel(ourNext)}</b> vs Alliance ${seed.get(allyOf.get(ourNext.teams.find(t => t.teamNumber !== TEAM && allyOf.get(t.teamNumber) !== ourCap).teamNumber))}.` : ''}</div>`
+    : `<div class="pnote">${esc(TNAME)} isn't in the playoffs at this event.</div>`;
   return `<h2>Playoffs</h2>${head}<div class="bracket">${groups.map(g => `
     <div class="pround"><h4>${g.label}</h4>${g.ms.map(({m, fin}) => `
       <div class="pmatch glass${m.teams.some(t => allyOf.get(t.teamNumber) === ourCap) ? ' ours' : ''}">
@@ -1177,14 +1129,14 @@ function buildPicks(ph, nm, rankOf, quals) {
   const done = quals.every(m => m.hasBeenPlayed);
   return `<div class="picks"><h2>Alliance selection helper</h2>
     <div class="pnote">${done ? 'Qualifications are done.' : 'Based on matches so far. This updates as qualifications finish.'}
-    ${weak ? ` Gigabite's weakest area compared to this event is <b>${names[weak]}</b>, so teams strong there get a boost.` : ''}
-    Top-ranked teams usually become alliance captains: if Gigabite is a captain, pick from the top of this list; if not, these are the alliances you'd most want to join.</div>
+    ${weak ? ` ${esc(TNAME)}'s weakest area compared to this event is <b>${names[weak]}</b>, so teams strong there get a boost.` : ''}
+    Top-ranked teams usually become alliance captains: if ${esc(TNAME)} is a captain, pick from the top of this list; if not, these are the alliances you'd most want to join.</div>
     <div class="plist">${list.map((n, i) => {
       const p = ph[n], strong = weak && p[weak] > A[weak] * 1.25;
       return `<div class="pick glass"><span class="pi">${i + 1}</span>
         <div class="pw"><b>${n}</b> <small>${esc(nm(n) || '')}</small>${rankOf.has(n) ? `<em class="rk${rankOf.get(n) <= 4 ? ' top' : ''}">#${rankOf.get(n)}</em>` : ''}
           <div class="pstat">Total ${r0(p.total)} · Auto ${r0(p.auto)} · Driver ${r0(p.driver)} · End ${r0(p.endgame)}</div>
-          ${strong ? `<div class="pfit">⭐ Strong at ${names[weak]}, where Gigabite is weakest</div>` : ''}</div></div>`;
+          ${strong ? `<div class="pfit">⭐ Strong at ${names[weak]}, where ${esc(TNAME)} is weakest</div>` : ''}</div></div>`;
     }).join('')}</div></div>`;
 }
 
@@ -1258,8 +1210,8 @@ function drawSeason(rows) {
   }).join('');
   $('seasonbox').innerHTML = `<h2>Season progress</h2>
     <div class="season glass">
-      <div class="chead"><b>Gigabite's alliance score, every match this season</b><small>Season best ${best.score} · hover or tap a dot for details</small></div>
-      <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of Gigabite's alliance score in each match this season">${svg}${seps}${labels}${dots}<circle class="hov" r="7" cx="-20" cy="-20"/>${hits}</svg><div class="tip"></div></div>
+      <div class="chead"><b>${esc(TNAME)}'s alliance score, every match this season</b><small>Season best ${best.score} · hover or tap a dot for details</small></div>
+      <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of ${esc(TNAME)}'s alliance score in each match this season">${svg}${seps}${labels}${dots}<circle class="hov" r="7" cx="-20" cy="-20"/>${hits}</svg><div class="tip"></div></div>
       <div class="tblwrap"><table class="stbl"><thead><tr><th>Event</th><th>Rank</th><th>Record</th><th>Avg</th><th>Best</th><th>OPR</th></tr></thead><tbody>${table}</tbody></table></div>
     </div>`;
   const chart = $('seasonbox').querySelector('.chart'), tip = chart.querySelector('.tip'), hov = chart.querySelector('.hov');
