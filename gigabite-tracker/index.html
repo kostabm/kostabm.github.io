@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-06.5">
+<meta name="gb-version" content="2026-12-06.6">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -464,6 +464,17 @@
   }
 
   /* ---- chat ---- */
+  .cswitch{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  html.light .cswitch{background:rgba(30,40,110,.05)}
+  .cswitch button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px;padding:9px 6px 8px;color:var(--dim);transition:color .2s}
+  .cswitch button span{font-size:15px;font-weight:700}
+  .cswitch button small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cswitch button.on{color:var(--txt)}
+  .cswitch .cslide{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:12px;background:linear-gradient(135deg,rgba(124,245,196,.22),rgba(139,123,255,.22));border:1px solid rgba(124,245,196,.45);transition:transform .25s cubic-bezier(.3,.9,.4,1),opacity .2s}
+  .cswitch .ub{position:absolute;top:5px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;line-height:18px;font-weight:800;box-shadow:0 0 10px rgba(255,77,109,.5)}
+  .cswitch .ub:empty{display:none}
+  .cpeek{font-size:13px;color:var(--tie);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cpeek button.link{margin:0;padding:0 4px}
   .tsel:empty,.tres:empty{display:none}
   .tchip{padding:9px 12px;border-radius:12px;border:1px solid rgba(124,245,196,.55);background:rgba(124,245,196,.08);font-size:14px}
   .tchip b{font-family:Orbitron,sans-serif;font-size:13px;margin-right:4px}.tchip small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
@@ -532,7 +543,7 @@
   .abtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
   .abtn button{font-size:12.5px;padding:6px 10px}
   .anone{color:var(--dim);font-size:13px;padding:6px 0}
-  @media (max-width:560px){ #nav button small{font-size:10.5px} #nav button i{font-size:18px} .msgs{height:calc(100vh - 345px);height:calc(100dvh - 345px);min-height:220px} #chat h2:first-child{margin:4px 0 8px} .arow{flex-direction:column;align-items:flex-start} .abtn{justify-content:flex-start} }
+  @media (max-width:560px){ #nav button small{font-size:10.5px} #nav button i{font-size:18px} .msgs{height:calc(100vh - 370px);height:calc(100dvh - 370px);min-height:220px} #chat h2:first-child{margin:4px 0 8px} .arow{flex-direction:column;align-items:flex-start} .abtn{justify-content:flex-start} }
 </style>
 </head>
 <body>

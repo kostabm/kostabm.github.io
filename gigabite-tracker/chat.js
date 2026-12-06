@@ -15,7 +15,10 @@ const clean = t => t.replace(BAD_RE, w => w[0] + '*'.repeat(w.length - 1));
 const NAME_RE = /^[\p{L}][\p{L}'.-]*( [\p{L}][\p{L}'.-]*)+$/u;
 
 let auth, db, user = null, prof = null, profLoaded = false, view = '';
-let room = 'all', msgs = [], unsubMsgs = null, unsubProf = null, firstBatch = true;
+let room = localStorage.getItem('gb-room') || 'all', unsubProf = null;
+const subs = new Map();   // room -> {msgs, first, unsub}: both rooms stay live so switching is instant
+const drafts = {};
+const msgsOf = r => (subs.get(r) || {}).msgs || [];
 let adminOpen = false, unsubAdmin = [], pending = [], members = [], reports = [], emails = new Map();
 let menuFor = null;
 
@@ -25,13 +28,31 @@ const roomLabel = r => r === 'all' ? '🌎 All teams' : '🤖 Team ' + r.slice(5
 const toast = (h) => window.toast ? window.toast(h) : alert(h.replace(/<[^>]+>/g, ''));
 const visible = () => !box.hidden && !document.hidden;
 function navDot(on) { const b = document.querySelector('#nav [data-page=chat]'); if (b) b.classList.toggle('dot', on); }
+const myRooms = () => prof ? [teamRoom(prof.team), 'all'] : [];
+const seenKey = r => `gb-seen:${user.uid}:${r}`;
+const msTime = m => m.at && m.at.toMillis ? m.at.toMillis() : Date.now();
+function markSeen(r) { localStorage.setItem(seenKey(r), String(Date.now())); }
+function unread(r) {
+  if (r === room && visible()) return 0;
+  const seen = +localStorage.getItem(seenKey(r)) || 0;
+  return msgsOf(r).filter(m => m.uid !== user.uid && msTime(m) > seen).length;
+}
+function badges() {
+  let total = 0;
+  for (const r of subs.keys()) {
+    const n = unread(r); total += n;
+    const b = box.querySelector(`.cswitch [data-room="${r}"] .ub`);
+    if (b) b.textContent = n ? (n > 99 ? '99+' : n) : '';
+  }
+  navDot(total > 0 || (isAdmin() && pending.length > 0));
+}
 
 export function start() {
   if (!cfg) {
     box.innerHTML = `<h2>💬 Team chat</h2><div class="msg">The team chat is almost ready. It switches on as soon as the site's Firebase project is connected.</div>`;
     return;
   }
-  if (auth) { if (visible()) navDot(false); return; }
+  if (auth) return;
   const app = F.initializeApp(cfg);
   auth = F.getAuth(app);
   db = F.getFirestore(app);
@@ -51,17 +72,18 @@ export function start() {
       const was = prof && prof.status;
       prof = s.exists() ? s.data() : null; profLoaded = true;
       if (prof && prof.status === 'approved') {
-        if (!unsubMsgs) listen();
+        ensureRooms();
         if (isAdmin() && !unsubAdmin.length) startAdmin();
       } else { stopMsgs(); }
       if (was === 'pending' && prof && prof.status === 'approved') toast('🎉 <b>You\'re approved!</b> Welcome to the chat.');
       draw();
     }, err => { profLoaded = true; prof = null; console.warn(err); draw(); });
   });
-  document.addEventListener('visibilitychange', () => { if (visible()) navDot(false); });
+  document.addEventListener('visibilitychange', () => { if (visible() && subs.has(room)) markSeen(room); badges(); });
 }
 export function shown() {
-  navDot(false);
+  if (user && subs.has(room)) markSeen(room);
+  if (user) badges();
   // on phones, line the chat up under the top of the screen so the message box and typing bar both fit
   if (innerWidth < 760) setTimeout(() => scrollTo({top: box.getBoundingClientRect().top + scrollY - 6, behavior: 'smooth'}), 60);
   scrollDown(true);
@@ -154,41 +176,63 @@ function teamSearch(q) {
 }
 
 function drawChat() {
-  const rooms = ['all', teamRoom(prof.team)];
-  if (!rooms.includes(room)) rooms.push(room);   // the admin can open any team's room
-  const head = `<div class="crooms">${rooms.map(r => `<button data-room="${r}" class="${r === room ? 'on' : ''}">${roomLabel(r)}</button>`).join('')}
-      ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">` : ''}</div>
-    <div class="cme"><span>${esc(prof.name)} · ${prof.team}${prof.teamName ? ' ' + esc(prof.teamName) : ''}</span>
-      ${isAdmin() ? `<button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
+  ensureRooms();
+  const mine = teamRoom(prof.team);
+  const extra = room !== mine && room !== 'all' ? room : null;   // the admin peeking at another team
+  const head = `<div class="cswitch" role="tablist" aria-label="Chat rooms">
+      <button role="tab" data-room="${mine}" class="${room === mine ? 'on' : ''}"><span>🤖 My team</span><small>${prof.team}${prof.teamName ? ' · ' + esc(prof.teamName) : ''}</small><b class="ub"></b></button>
+      <button role="tab" data-room="all" class="${room === 'all' ? 'on' : ''}"><span>🌎 All teams</span><small>Everyone</small><b class="ub"></b></button>
+      <i class="cslide" style="transform:translateX(${room === 'all' ? '100%' : '0'})${extra ? ';opacity:0' : ''}"></i>
+    </div>
+    ${extra ? `<div class="cpeek">👀 Viewing <b>Team ${extra.slice(5)}</b>'s private room <button data-room="${mine}" class="link">Back to my team</button></div>` : ''}
+    <div class="cme"><span>${esc(prof.name)}</span>
+      ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">
+      <button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
       <button data-a="out" class="link">Sign out</button></div>`;
   if (view !== 'chat:' + room) {
+    const old = box.querySelector('form[data-f=send] input');
+    if (old && view.startsWith('chat:')) drafts[view.slice(5)] = old.value;
     setView('chat:' + room, `<h2>💬 Team chat</h2><div class="chat glass">
       <div class="ctop">${head}</div>
       <div class="msgs" id="msgs"><div class="cempty">Loading messages…</div></div>
-      <form data-f="send" class="composer"><input name="t" maxlength="500" placeholder="Message ${esc(roomLabel(room).replace(/^\S+ /, ''))}…" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send">➤</button></form>
-      <div class="cnote">Be kind. Tap ⋯ on a message to report it. ${room === 'all' ? 'Everyone approved, from every team, can read this room.' : 'Only this team (and the admin) can read this room.'}</div>
+      <form data-f="send" class="composer"><input name="t" maxlength="500" placeholder="${room === 'all' ? 'Message all teams…' : room === mine ? 'Message your team…' : 'Message Team ' + room.slice(5) + '…'}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send">➤</button></form>
+      <div class="cnote">${room === 'all' ? '🌎 Everyone approved, from every team, can read this room.' : '🔒 Only ' + (room === mine ? 'your team' : 'this team') + ' (and the admin) can read this room.'} Swipe sideways to switch rooms. Tap ⋯ to report a message.</div>
     </div><div id="adminp"></div>`);
+    box.querySelector('form[data-f=send] input').value = drafts[room] || '';
     renderMsgs(true);
     if (visible()) shown();
   } else box.querySelector('.ctop').innerHTML = head;
+  badges();
   drawAdmin();
+}
+function switchRoom(r) {
+  if (!r || r === room) return;
+  room = r; menuFor = null;
+  if (myRooms().includes(r)) localStorage.setItem('gb-room', r);
+  drawChat();
 }
 
 // ---------- messages ----------
-function listen() {
-  stopMsgs();
-  firstBatch = true;
-  const q = F.query(F.collection(db, 'rooms', room, 'messages'), F.orderBy('at', 'desc'), F.limit(150));
-  unsubMsgs = F.onSnapshot(q, snap => {
-    const before = msgs.length;
-    msgs = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})})).reverse();
-    const fresh = !firstBatch && snap.docChanges().some(c => c.type === 'added' && c.doc.data().uid !== user.uid);
-    firstBatch = false;
-    if (fresh && !visible()) navDot(true);
-    renderMsgs(before === 0);
-  }, err => { console.warn(err); const m = $('msgs'); if (m) m.innerHTML = `<div class="cempty">Couldn't load messages (${esc(err.code || err.message)}).</div>`; });
+function ensureRooms() {
+  const want = myRooms();
+  if (!want.includes(room)) { if (isAdmin() && room.startsWith('team-')) want.push(room); else room = 'all'; }
+  for (const r of want) if (!subs.has(r)) listenRoom(r);
+  for (const r of [...subs.keys()]) if (!want.includes(r)) { subs.get(r).unsub(); subs.delete(r); }
 }
-function stopMsgs() { unsubMsgs && unsubMsgs(); unsubMsgs = null; msgs = []; }
+function listenRoom(r) {
+  const st = {msgs: [], first: true, loaded: false, unsub: null};
+  subs.set(r, st);
+  if (!localStorage.getItem(seenKey(r))) markSeen(r);   // first visit: only count messages from now on as unread
+  const q = F.query(F.collection(db, 'rooms', r, 'messages'), F.orderBy('at', 'desc'), F.limit(150));
+  st.unsub = F.onSnapshot(q, snap => {
+    const had = st.msgs.length;
+    st.msgs = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})})).reverse();
+    st.first = false; st.loaded = true;
+    if (r === room) { if (visible()) markSeen(r); renderMsgs(had === 0); }
+    badges();
+  }, err => { console.warn(err); if (r === room) { const m = $('msgs'); if (m) m.innerHTML = `<div class="cempty">Couldn't load messages (${esc(err.code || err.message)}).</div>`; } });
+}
+function stopMsgs() { subs.forEach(st => st.unsub && st.unsub()); subs.clear(); }
 
 function when(m) {
   const d = m.at && m.at.toDate ? m.at.toDate() : new Date();
@@ -203,7 +247,9 @@ function scrollDown(force) {
 function renderMsgs(force) {
   const el = $('msgs');
   if (!el) return;
-  if (!msgs.length) { el.innerHTML = `<div class="cempty">No messages yet. Say hi! 👋</div>`; return; }
+  const st = subs.get(room), msgs = msgsOf(room);
+  if (!st || !st.loaded) { el.innerHTML = `<div class="cempty">Loading messages…</div>`; return; }
+  if (!msgs.length) { el.innerHTML = `<div class="cempty">${room === 'all' ? 'No messages yet. Say hi to everyone! 👋' : 'No messages yet. Say hi to your team! 👋'}</div>`; return; }
   let lastUid = null, lastDay = '';
   el.innerHTML = msgs.map(m => {
     const mine = m.uid === user.uid;
@@ -244,7 +290,6 @@ function startAdmin() {
     pending = all.filter(u => u.status === 'pending').sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
     members = all.filter(u => u.status !== 'pending').sort((a, b) => a.team - b.team || a.name.localeCompare(b.name));
     all.forEach(u => { if (!emails.has(u.uid)) { emails.set(u.uid, ''); F.getDoc(F.doc(db, 'private', u.uid)).then(p => { emails.set(u.uid, p.exists() ? p.data().email : ''); drawAdmin(); }).catch(() => {}); } });
-    if (pending.length && !visible()) navDot(true);
     if (view.startsWith('chat')) drawChat();
   }, e => console.warn(e)));
   unsubAdmin.push(F.onSnapshot(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc')), snap => {
@@ -332,12 +377,12 @@ box.addEventListener('click', async e => {
     return;
   }
   const r = e.target.closest('[data-room]');
-  if (r && r.dataset.room !== room) { room = r.dataset.room; menuFor = null; msgs = []; listen(); drawChat(); return; }
+  if (r) { switchRoom(r.dataset.room); return; }
   const mm = e.target.closest('[data-menu]');
   if (mm) { menuFor = menuFor === mm.dataset.menu ? null : mm.dataset.menu; renderMsgs(); return; }
   const act = e.target.closest('[data-act]');
   if (act) {
-    const id = act.closest('.m').dataset.id, m = msgs.find(x => x.id === id);
+    const id = act.closest('.m').dataset.id, m = msgsOf(room).find(x => x.id === id);
     menuFor = null;
     if (act.dataset.act === 'del' && m && confirm('Delete this message?')) {
       try { await F.deleteDoc(F.doc(db, 'rooms', room, 'messages', id)); } catch (x) { toast('Couldn\'t delete: ' + esc(x.message)); }
@@ -357,6 +402,18 @@ box.addEventListener('click', async e => {
 });
 box.addEventListener('change', e => {
   const s = e.target.closest('[data-a=anyroom]');
-  if (s && /^\d{1,6}$/.test(s.value.trim())) { room = teamRoom(+s.value.trim()); menuFor = null; msgs = []; listen(); drawChat(); }
+  if (s && /^\d{1,6}$/.test(s.value.trim())) { const r = teamRoom(+s.value.trim()); room = r; ensureRooms(); room = ''; switchRoom(r); }
 });
 box.addEventListener('input', e => { if (e.target.name === 'tq') teamSearch(e.target.value); });
+
+// swipe sideways on the messages to flip between "My team" and "All teams"
+let touch = null;
+box.addEventListener('touchstart', e => { if (e.target.closest('#msgs') && e.touches.length === 1) touch = {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now()}; }, {passive: true});
+box.addEventListener('touchend', e => {
+  if (!touch || !prof) return;
+  const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y, dt = Date.now() - touch.t;
+  touch = null;
+  if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6 || dt > 700) return;
+  const [mine] = myRooms();
+  switchRoom(dx < 0 ? 'all' : mine);   // swipe left = All teams (right side), swipe right = My team
+}, {passive: true});
