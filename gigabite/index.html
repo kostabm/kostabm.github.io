@@ -35,8 +35,8 @@
   .team.us b,.team.us small{color:#7cf5c4}
   .partner{margin-top:14px;font-size:16px}
   .partner strong{color:#7cf5c4}
-  .match{display:grid;grid-template-columns:70px 1fr auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
-  .match .lbl{font-weight:700}
+  .match{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .match .lbl{font-weight:700;overflow-wrap:anywhere}
   .match .lbl small{display:block;font-weight:400;color:var(--dim);font-size:12px}
   .teams{font-size:14px;line-height:1.5}
   .teams .r{color:var(--red)}.teams .b{color:var(--blue)}
@@ -51,7 +51,7 @@
   .err{color:#ffb4bd}
   footer{margin-top:40px;color:#5d6288;font-size:13px;text-align:center}
   footer a{color:#8b7bff}
-  @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.sides{grid-template-columns:1fr}.match{grid-template-columns:56px 1fr}.score{grid-column:1/-1;text-align:left}}
+  @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.sides{grid-template-columns:1fr}.match{grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:12px}.teams{font-size:13px}}
 </style>
 </head>
 <body>
@@ -119,17 +119,29 @@ async function teamName(n) {
   return p;
 }
 
+// FTCScout calls the match number `id` (playoff ids are series*1000+match); FIRST calls it matchNum.
+function num(m) {
+  const n = m.matchNum ?? m.matchNumber ?? m.id;
+  if (n == null) return 0;
+  return m.tournamentLevel !== 'Quals' && n >= 1000 ? n % 1000 : n;
+}
+function series(m) {
+  if (m.series) return m.series;
+  const n = m.matchNum ?? m.matchNumber ?? m.id;
+  return n >= 1000 ? Math.floor(n / 1000) : 0;
+}
+
 function matchLabel(m) {
   const lvl = m.tournamentLevel;
-  if (lvl === 'Quals') return 'Q' + m.matchNum;
-  if (lvl === 'Finals') return 'F' + (m.matchNum ?? '');
-  if (lvl === 'Semis') return `SF${m.series ?? ''}-${m.matchNum ?? ''}`;
-  if (lvl === 'DoubleElim') return 'M' + (m.series ?? m.matchNum ?? '');
-  return (lvl || 'M') + (m.matchNum ?? '');
+  if (lvl === 'Quals') return 'Q' + num(m);
+  if (lvl === 'Finals') return 'F' + num(m);
+  if (lvl === 'Semis') return `SF${series(m)}-${num(m)}`;
+  if (lvl === 'DoubleElim') return 'M' + (series(m) || num(m));
+  return 'M' + num(m);
 }
 
 function sortKey(m) {
-  return [LEVEL[m.tournamentLevel] ?? 1, m.series ?? 0, m.matchNum ?? 0];
+  return [LEVEL[m.tournamentLevel] ?? 1, series(m), num(m)];
 }
 function cmp(a, b) {
   const x = sortKey(a), y = sortKey(b);
@@ -240,7 +252,8 @@ async function loadEvents(season) {
     sel.appendChild(o);
   }
   // Pick the event happening now, or the next upcoming one, or else the most recent.
-  const today = new Date().toISOString().slice(0, 10);
+  const n = new Date();
+  const today = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
   const recent = list.filter(e => e.start && e.start <= today).pop();
   const upcoming = list.find(e => e.start && e.start > today);
   const daysAgo = recent ? (Date.parse(today) - Date.parse(recent.start)) / 864e5 : Infinity;
