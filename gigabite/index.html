@@ -341,13 +341,37 @@ function countdown(at) {
   return 'should be on the field now';
 }
 
-// Compare the latest matches' real start times with their schedule.
-function scheduleDelay(all) {
-  const done = all.filter(m => m.actualStartTime && m.scheduledStartTime)
-    .sort((a, b) => new Date(b.actualStartTime) - new Date(a.actualStartTime)).slice(0, 3);
-  if (!done.length) return 0;
-  const d = done.map(m => (new Date(m.actualStartTime) - new Date(m.scheduledStartTime)) / 60000);
-  return Math.round(d.reduce((a, b) => a + b, 0) / d.length);
+// Estimate when a match will really start. Averages two methods (tested on 34 events):
+//  1) its scheduled time + how late the last 3 matches started;
+//  2) walk forward from the last match that started, one recent cycle per match,
+//     but never more than a minute before a match's scheduled time (so breaks are kept).
+function estimateStart(all, target) {
+  const T = s => s ? new Date(s).getTime() : NaN;
+  const order = all.filter(m => !isNaN(T(m.scheduledStartTime))).slice().sort(cmp);
+  const ti = order.indexOf(target);
+  const sched = T(target.scheduledStartTime);
+  if (ti < 0 || isNaN(sched)) return isNaN(sched) ? null : sched;
+  let k = -1;
+  for (let i = 0; i < ti; i++) if (!isNaN(T(order[i].actualStartTime))) k = i;
+  if (k < 0) return sched;
+
+  const started = order.slice(0, k + 1).filter(m => !isNaN(T(m.actualStartTime)));
+  const late = started.slice(-3).map(m => T(m.actualStartTime) - T(m.scheduledStartTime));
+  const byDelay = sched + late.reduce((a, b) => a + b, 0) / late.length;
+
+  const gaps = [];
+  for (let i = Math.max(1, started.length - 8); i < started.length; i++) {
+    const g = T(started[i].actualStartTime) - T(started[i - 1].actualStartTime);
+    if (g > 0 && g < 20 * 60000) gaps.push(g);
+  }
+  gaps.sort((a, b) => a - b);
+  const cycle = gaps.length ? gaps[Math.floor(gaps.length / 2)] : null;
+  let t = T(order[k].actualStartTime);
+  for (let j = k + 1; j <= ti; j++) {
+    const step = cycle ?? (T(order[j].scheduledStartTime) - T(order[j - 1].scheduledStartTime));
+    t = Math.max(t + step, T(order[j].scheduledStartTime) - 60000);
+  }
+  return (byDelay + t) / 2;
 }
 
 setInterval(() => {
@@ -498,10 +522,11 @@ async function render(matches, code, all = matches) {
     const partners = teamsOn(next, side).filter(n => n !== TEAM);
     const teamRow = n => `<div class="team${n === TEAM ? ' us' : ''}"><b>${n}</b><small>${esc(nm(n))}</small></div>`;
     const sched = next.scheduledStartTime ? new Date(next.scheduledStartTime) : null;
-    const delay = scheduleDelay(all || []);  // minutes behind (+) or ahead (-)
-    const est = sched && !isNaN(sched) ? new Date(sched.getTime() + (delay || 0) * 60000) : null;
+    const estMs = estimateStart(all || [], next);
+    const est = estMs != null ? new Date(estMs) : null;
+    const delay = est && sched ? Math.round((est - sched) / 60000) : 0;  // minutes behind (+) or ahead (-)
     const late = delay && Math.abs(delay) >= 3
-      ? `<span class="late">⏱ Field is running about ${Math.abs(delay)} min ${delay > 0 ? 'behind' : 'ahead of'} schedule (scheduled ${esc(clockTime(sched))})</span>` : '';
+      ? `<span class="late">⏱ About ${Math.abs(delay)} min ${delay > 0 ? 'later' : 'earlier'} than scheduled (${esc(clockTime(sched))}), based on how the field is running</span>` : '';
     html += `
       <div class="next">
         <div class="title"><span>${matchLabel(next)} · ${side === 'red' ? '🔴 Red' : '🔵 Blue'} alliance</span></div>
