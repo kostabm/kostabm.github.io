@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#070914">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +27,8 @@
   .wrap{width:100%;max-width:820px}
 
   header{text-align:center;margin-bottom:22px}
+  .logo{display:block;margin:0 auto 18px;height:clamp(96px,22vw,130px);width:auto;filter:drop-shadow(0 0 18px rgba(139,123,255,.55)) drop-shadow(0 0 40px rgba(124,245,196,.25));animation:float 5s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-6px)}}
   .badge{display:inline-flex;align-items:center;gap:10px;font-family:Orbitron,sans-serif;font-weight:800;font-size:13px;letter-spacing:.3em;color:var(--mint);padding:7px 16px 7px 14px;border:1px solid rgba(124,245,196,.35);border-radius:99px;background:rgba(124,245,196,.06);box-shadow:0 0 24px rgba(124,245,196,.12) inset}
   .badge .hex{width:16px;height:18px;background:linear-gradient(135deg,var(--mint),var(--violet));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
   h1{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(44px,11vw,84px);letter-spacing:.02em;line-height:1.05;margin:14px 0 6px}
@@ -46,6 +51,9 @@
   .stat::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--violet),transparent)}
   .stat i{font-style:normal;font-size:16px;display:block;margin-bottom:4px;opacity:.9}
   .stat b{display:block;font-family:Orbitron,sans-serif;font-weight:800;font-size:26px;letter-spacing:.02em}
+  .stat b.rec{font-size:clamp(18px,5.4vw,24px);white-space:nowrap}
+  .stat b.rec .w{color:var(--win)}.stat b.rec .l{color:var(--loss)}.stat b.rec .t{color:var(--tie)}
+  .stat b.rec span{font-size:inherit;letter-spacing:.02em;text-transform:none}
   .stat span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
   .stat.rank{border-color:rgba(124,245,196,.45);box-shadow:0 0 30px rgba(124,245,196,.1) inset}
   .stat.rank::before{background:linear-gradient(90deg,transparent,var(--mint),transparent)}
@@ -143,6 +151,7 @@
 <body>
 <div class="wrap">
   <header>
+    <img class="logo" src="logo.png" alt="Gigabite logo" width="154" height="180">
     <div class="badge"><span class="hex"></span>FTC 20681</div>
     <h1><span id="teamName">Gigabite</span></h1>
     <div class="loc" id="teamLoc"></div>
@@ -578,7 +587,7 @@ async function render(matches, code, all = matches) {
   let html = `
     <div class="stats">
       <div class="stat glass rank"><i>🏆</i><b>${rank ? '#' + rank : '–'}</b><span>${rank ? `Rank of ${ranked.length}` : 'Rank'}</span></div>
-      <div class="stat glass"><i>📊</i><b>${w}-${l}-${t}</b><span>Record</span></div>
+      <div class="stat glass"><i>📊</i><b class="rec"><span class="w">${w}W</span> <span class="l">${l}L</span>${t ? ` <span class="t">${t}T</span>` : ''}</b><span>Record</span></div>
       <div class="stat glass"><i>⏳</i><b>${upcoming.length}</b><span>To go</span></div>
       <div class="stat glass"><i>🔥</i><b>${played.length ? high : '–'}</b><span>High score</span></div>
     </div>`;
@@ -622,7 +631,7 @@ async function render(matches, code, all = matches) {
         </div>` : '')(odds(next))}
       </div>`;
   } else {
-    html += `<div class="msg">All of Gigabite's matches at this event are done${played.length ? ` · final record ${w}-${l}-${t}` : ''}.</div>`;
+    html += `<div class="msg">All of Gigabite's matches at this event are done${played.length ? ` · final record ${w}W ${l}L ${t}T` : ''}.</div>`;
   }
 
   const row = m => {
