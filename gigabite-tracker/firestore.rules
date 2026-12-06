@@ -1,0 +1,73 @@
+rules_version = '2';
+// Database rules for the tracker's team chat.
+// Paste this whole file into Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'bojsenmollerkosta7@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function userDoc(uid) { return /databases/$(db)/documents/users/$(uid); }
+    function me() { return get(userDoc(request.auth.uid)).data; }
+    function approved() { return signedIn() && exists(userDoc(request.auth.uid)) && me().status == 'approved'; }
+    function canRoom(room) { return room == 'nevada' || room == 'team-' + string(me().team) || isAdmin(); }
+
+    // Profile: real name + team. Visible to the person, the admin, and approved members.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || approved();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'team', 'status', 'createdAt', 'lastPost', 'ageOk'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
+        && request.resource.data.team is int && request.resource.data.team > 0 && request.resource.data.team < 100000
+        && request.resource.data.ageOk == true
+        && request.resource.data.status == (isAdmin() ? 'approved' : 'pending')
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastPost == request.time;
+      // The owner may only stamp lastPost (one message every 2 seconds at most).
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPost'])
+          && request.resource.data.lastPost == request.time
+          && resource.data.lastPost < request.time - duration.value(2, 's'))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'name'])
+          && request.resource.data.status in ['pending', 'approved', 'banned']);
+      allow delete: if isAdmin();
+    }
+
+    // Email address: only the person and the admin can read it.
+    match /private/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if isAdmin();
+    }
+
+    // Chat rooms: "nevada" for everyone approved, "team-<number>" for that team only.
+    match /rooms/{room}/messages/{mid} {
+      allow read: if approved() && canRoom(room);
+      allow create: if approved() && canRoom(room)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'text', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name == me().name
+        && request.resource.data.team == me().team
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && request.resource.data.at == request.time
+        && getAfter(userDoc(request.auth.uid)).data.lastPost == request.time;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Reports go to the admin only.
+    match /reports/{rid} {
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['room', 'mid', 'text', 'msgUid', 'msgName', 'by', 'byName', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.byName == me().name
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+  }
+}

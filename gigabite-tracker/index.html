@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-06.3">
+<meta name="gb-version" content="2026-12-06.4">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -425,7 +425,7 @@
   .ib.on small,#fav.on small{color:inherit}
   #refresh.spin i{animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  #nav{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(440px,calc(100vw - 20px));padding:6px;border-radius:22px;background:rgba(14,17,40,.86);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  #nav{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:55;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:min(480px,calc(100vw - 16px));padding:6px;border-radius:22px;background:rgba(14,17,40,.86);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
   html.light #nav{background:rgba(255,255,255,.9);box-shadow:0 10px 40px rgba(30,40,110,.18)}
   #nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:16px;padding:7px 2px 6px;color:var(--dim)}
   #nav button i{font-style:normal;font-size:19px;line-height:1.15;filter:grayscale(.6);opacity:.8;transition:transform .2s}
@@ -450,7 +450,7 @@
     .bar select{font-size:13.5px;padding:9px 10px}
   }
   @media (min-width:760px){
-    #nav{position:sticky;top:10px;bottom:auto;left:auto;transform:none;margin:0 auto 18px;width:min(520px,100%);grid-template-columns:repeat(4,1fr)}
+    #nav{position:sticky;top:10px;bottom:auto;left:auto;transform:none;margin:0 auto 18px;width:min(640px,100%);grid-template-columns:repeat(5,1fr)}
     #nav button{flex-direction:row;justify-content:center;gap:8px;padding:9px 6px}
     #nav button small{font-size:13px}
     #nav .cnt{position:static;margin-left:2px}
@@ -462,6 +462,69 @@
     .ib{flex-direction:row;gap:8px;padding:8px 16px}
     .ib i{font-size:16px}.ib small{font-size:13px;color:var(--txt)}
   }
+
+  /* ---- chat ---- */
+  .cauth{max-width:440px;margin:0 auto;border-radius:20px;padding:22px 20px;text-align:center}
+  .cauth h3{font-size:18px;margin-bottom:6px}.cauth p{color:var(--dim);font-size:14px;line-height:1.5;margin-bottom:16px}
+  .cauth .big{font-size:44px;margin-bottom:6px}
+  .cauth form{display:flex;flex-direction:column;gap:10px;text-align:left}
+  .cauth label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--dim);font-weight:600}
+  .cauth label.chk{flex-direction:row;align-items:center;gap:10px;color:var(--txt);font-weight:500;font-size:14px}
+  .cauth label.chk input{width:20px;height:20px;accent-color:var(--mint)}
+  .cauth small{color:var(--dim);font-size:12px;line-height:1.4}
+  .cauth input:not([type=checkbox]),.composer input{font:inherit;font-size:15px;color:var(--txt);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:100%;outline:none}
+  html.light .cauth input:not([type=checkbox]),html.light .composer input{background:#fff}
+  .cauth input:focus,.composer input:focus{border-color:rgba(124,245,196,.6)}
+  .cauth select{width:100%}
+  .cauth .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button.pri{background:linear-gradient(135deg,rgba(124,245,196,.25),rgba(139,123,255,.25));border-color:rgba(124,245,196,.5);font-weight:700}
+  .gbtn{width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px}
+  .gbtn span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font-weight:900;font-size:14px}
+  .or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:14px 0}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  button.link{background:none;border:0;color:var(--violet);font-size:13px;padding:6px;backdrop-filter:none;-webkit-backdrop-filter:none;align-self:center;margin-top:4px}
+  .cerr{color:var(--tie);font-size:13px;margin-top:10px;min-height:1px}
+  .chat{border-radius:20px;padding:0;overflow:hidden;display:flex;flex-direction:column}
+  .ctop{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+  .crooms{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .crooms button{padding:7px 12px;font-size:13px;border-radius:99px}
+  .crooms button.on{border-color:rgba(124,245,196,.6);color:var(--mint);background:rgba(124,245,196,.1)}
+  .crooms select{font-size:12.5px;padding:6px 8px;border-radius:99px;max-width:170px}
+  .cme{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+  .cme span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cme button.link{margin:0;padding:2px 4px}
+  .cme .adm{font-size:12.5px;padding:5px 10px;border-radius:99px}
+  .cme .adm b{background:var(--red);color:#fff;border-radius:99px;padding:0 6px;margin-left:2px;font-size:11px}
+  .msgs{height:min(56vh,520px);overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch}
+  .cempty{margin:auto;color:var(--dim);font-size:14px;text-align:center}
+  .cday{align-self:center;font-size:11px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin:10px 0 4px}
+  .m{max-width:84%;align-self:flex-start;margin-top:8px}
+  .m.cont{margin-top:2px}
+  .m.mine{align-self:flex-end}
+  .mh{display:flex;align-items:baseline;gap:6px;font-size:12px;margin:0 4px 3px;flex-wrap:wrap}
+  .m.mine .mh{justify-content:flex-end}
+  .mh b{font-size:12.5px}.mh small{color:var(--dim);font-size:11px}
+  .tb{font-family:Orbitron,sans-serif;font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(139,123,255,.18);color:var(--violet)}
+  .mb{position:relative;display:flex;align-items:flex-end;gap:8px;padding:8px 10px 7px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:14.5px;line-height:1.4}
+  html.light .mb{background:#fff}
+  .m.mine .mb{background:linear-gradient(135deg,rgba(124,245,196,.2),rgba(139,123,255,.2));border-color:rgba(124,245,196,.35)}
+  .mt{white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+  .mb time{font-size:10.5px;color:var(--dim);white-space:nowrap}
+  .mm{background:none;border:0;padding:0 2px;font-size:14px;color:var(--dim);backdrop-filter:none;-webkit-backdrop-filter:none;line-height:1}
+  .mmenu{display:flex;gap:6px;margin:5px 4px 0;justify-content:flex-end}
+  .mmenu button{font-size:12px;padding:5px 10px;border-radius:99px}
+  .composer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+  .composer button{width:46px;flex:none;font-size:16px;border-radius:12px;background:linear-gradient(135deg,var(--mint),var(--violet));color:#07101a;border:0;font-weight:900}
+  .cnote{font-size:11.5px;color:var(--dim);padding:0 12px 10px;line-height:1.4}
+  .admin{margin-top:16px;border-radius:20px;padding:14px 16px}
+  .admin h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}.admin h3:first-child{margin-top:0}
+  .arow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .arow small{display:block;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+  .arow.banned{opacity:.6}
+  .abtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+  .abtn button{font-size:12.5px;padding:6px 10px}
+  .anone{color:var(--dim);font-size:13px;padding:6px 0}
+  @media (max-width:560px){ #nav button small{font-size:10.5px} #nav button i{font-size:18px} .msgs{height:calc(100vh - 345px);height:calc(100dvh - 345px);min-height:220px} #chat h2:first-child{margin:4px 0 8px} .arow{flex-direction:column;align-items:flex-start} .abtn{justify-content:flex-start} }
 </style>
 </head>
 <body>
@@ -492,6 +555,7 @@
     <button data-page="season"><i>📈</i><small>Season</small></button>
     <button data-page="nevada"><i>🗺️</i><small>Nevada</small></button>
     <button data-page="favs"><i>★</i><small>Favorites</small><b class="cnt" id="favcnt"></b></button>
+    <button data-page="chat"><i>💬</i><small>Chat</small></button>
   </nav>
 
   <div id="countdown"></div>
@@ -500,6 +564,7 @@
   <div id="seasonbox"></div>
   <div id="awards"></div>
   <div id="nvhub"></div>
+  <div id="chat"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <div class="contact glass">
@@ -1995,7 +2060,13 @@ setInterval(tickCountdown, 1000);
 </script>
 <script>
 // ===================== Section tabs =====================
-const PAGES = {live: ['countdown', 'content'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs']};
+const PAGES = {live: ['countdown', 'content'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs'], chat: ['chat']};
+window.TEAM_NOW = TEAM;
+let chatMod = null;
+function loadChat() {
+  chatMod = chatMod || import('./chat.js').catch(e => { chatMod = null; $('chat').innerHTML = `<div class="msg">Couldn't load the chat: ${esc(e.message)}</div>`; throw e; });
+  return chatMod.then(m => { m.start(); return m; });
+}
 function showPage(pg, quiet) {
   if (!PAGES[pg]) pg = 'live';
   for (const [k, ids] of Object.entries(PAGES)) ids.forEach(id => { $(id).hidden = k !== pg; if (k === pg && !quiet) { $(id).classList.remove('page-in'); void $(id).offsetWidth; $(id).classList.add('page-in'); } });
@@ -2003,6 +2074,7 @@ function showPage(pg, quiet) {
   const u = new URL(location.href); u.hash = pg === 'live' ? '' : pg; history.replaceState(null, '', u.href);
   if (pg === 'season' && typeof seasonData !== 'undefined' && seasonData.rows) drawSeason(seasonData.rows);   // chart sizes itself to the visible box
   if (pg === 'favs' && typeof drawFavs === 'function') drawFavs(true).catch(() => {});
+  if (pg === 'chat') loadChat().then(m => m.shown()).catch(() => {});
   if (!quiet) {   // jump to the top of the section if we're scrolled past it
     const first = PAGES[pg].map(id => $(id)).find(el => el.offsetHeight) || $(PAGES[pg][0]);
     const top = first.getBoundingClientRect().top + scrollY - (innerWidth >= 760 ? 80 : 12);
@@ -2011,6 +2083,7 @@ function showPage(pg, quiet) {
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) showPage(b.dataset.page); });
 showPage(location.hash.slice(1), true);
+if (localStorage.getItem('gb-chat') && location.hash !== '#chat') setTimeout(() => loadChat().catch(() => {}), 3000);   // signed in before: listen for new messages
 paintFavBtn();
 </script>
 <script>
