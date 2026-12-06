@@ -372,9 +372,13 @@ function fieldStatus(all, next) {
 const seasonOprCache = new Map();
 function seasonOpr(season, n) {
   const k = season + ':' + n;
-  if (!seasonOprCache.has(k)) seasonOprCache.set(k,
-    get(`/teams/${n}/quick-stats?season=${season}`).then(q => (q && q.tot && typeof q.tot.value === 'number') ? q.tot.value : null).catch(() => null));
-  return seasonOprCache.get(k);
+  const c = seasonOprCache.get(k);
+  if (c && Date.now() - c.at < 120000) return c.p;  // season stats change slowly: reload every 2 min
+  const p = get(`/teams/${n}/quick-stats?season=${season}`)
+    .then(q => (q && q.tot && typeof q.tot.value === 'number') ? q.tot.value : null)
+    .catch(() => c ? c.p : null);
+  seasonOprCache.set(k, {p, at: Date.now()});
+  return p;
 }
 
 async function strengths(season, code, nums, evTeams) {
