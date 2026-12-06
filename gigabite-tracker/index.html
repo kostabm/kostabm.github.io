@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -105,7 +108,7 @@
   .odds .info .pred{font-family:Orbitron,sans-serif;font-weight:800;font-size:17px}
   .oddsnote{color:var(--dim);font-size:11.5px;margin-top:6px;line-height:1.4}
 
-  .match{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:16px;padding:13px 16px 13px 18px;margin-bottom:9px;overflow:hidden;transition:transform .2s,border-color .2s}
+  .match{position:relative;display:block;border-radius:16px;padding:13px 16px 13px 18px;margin-bottom:9px;overflow:hidden;transition:transform .2s,border-color .2s}
   .match:hover{transform:translateX(3px);border-color:rgba(255,255,255,.22)}
   .match::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:rgba(255,255,255,.12)}
   .match.W::before{background:var(--win);box-shadow:0 0 14px var(--win)}.match.L::before{background:var(--loss);box-shadow:0 0 14px var(--loss)}.match.T::before{background:var(--tie)}
@@ -127,6 +130,115 @@
   .pct{font-size:12px;margin-top:5px;color:var(--dim)}
   .pct b{color:var(--win)}
 
+  /* ---- match rows / breakdown ---- */
+  .mrow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}
+  summary.mrow{list-style:none;cursor:pointer}
+  summary.mrow::-webkit-details-marker{display:none}
+  details.match .score::after{content:"▾ details";display:block;font-size:10px;letter-spacing:.08em;color:var(--dim);margin-top:4px}
+  details.match[open] .score::after{content:"▴ hide"}
+  .bd{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .bd table,.scout table,.stbl{width:100%;border-collapse:collapse;font-size:13px}
+  .bd th,.bd td{padding:4px 6px;text-align:right}
+  .bd th:first-child,.bd td:first-child{text-align:left}
+  .bd th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+  .bd .r{color:var(--red)}.bd .b{color:var(--blue)}
+  .bd tr.main td{font-weight:700;padding-top:7px}
+  .bd tr.sub td{color:var(--dim);font-size:12px;padding-top:1px;padding-bottom:1px}
+  .bd tr.sub td:first-child{padding-left:16px}
+  .bd tr.sub td.r,.bd tr.sub td.b{opacity:.85}
+  .bd tr.total td{font-family:Orbitron,sans-serif;font-weight:800;font-size:15px;border-top:1px solid var(--line);padding-top:8px}
+
+  /* ---- scouting ---- */
+  .scout{position:relative;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .scout h3,.pround h4{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scout th,.stbl th{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700;text-align:right;padding:4px 6px;white-space:nowrap}
+  .scout th:first-child,.stbl th:first-child{text-align:left}
+  .scout td{padding:6px;text-align:right;font-family:Orbitron,sans-serif;font-weight:600;font-size:13px;white-space:nowrap;border-top:1px solid rgba(255,255,255,.04)}
+  .scout td:first-child{text-align:left;font-family:'Space Grotesk',sans-serif;border-left:3px solid transparent;padding-left:8px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .scout td:first-child b{font-family:Orbitron,sans-serif;font-weight:600}
+  .scout td:first-child small{display:block;color:var(--dim);font-size:11px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+  .scout tr.red td:first-child{border-left-color:var(--red)}.scout tr.blue td:first-child{border-left-color:var(--blue)}
+  .scout tr.us td,.scout tr.us td b{color:var(--mint)}
+  .scout td.tot{font-weight:800}
+  .scout td small.last{color:#b6bce0;font-size:11px;margin-top:1px}
+  .scout tr.gap td{padding:2px;border:0}
+  .snote{display:block;color:var(--dim);font-size:11.5px;margin-top:8px;line-height:1.4}
+
+  /* ---- stream ---- */
+  #stream{margin-bottom:18px}
+  .streambar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-radius:16px;padding:10px 14px;font-size:14px;color:var(--dim)}
+  .streambar button,.sbtns button,.sbtns a{font-size:12.5px;padding:6px 10px;border-radius:10px;color:var(--txt);text-decoration:none;background:rgba(255,255,255,.06);border:1px solid var(--line);cursor:pointer;white-space:nowrap}
+  .stream{border-radius:18px;padding:12px;transition:none}
+  .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .shead b{display:flex;align-items:center;gap:8px;font-family:Orbitron,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+  .shead .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:blink 1.2s infinite}
+  .sbtns{display:flex;gap:6px;flex-wrap:wrap}
+  .player{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+  .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .watch{display:block;text-align:center;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(255,77,109,.25),rgba(139,123,255,.25));color:var(--txt);font-weight:700;text-decoration:none}
+  .stream.pin{position:fixed;right:12px;bottom:12px;width:min(320px,62vw);z-index:50;padding:8px;box-shadow:0 12px 40px rgba(0,0,0,.6);background:rgba(12,14,34,.92)}
+  .stream.pin .shead{margin-bottom:6px}.stream.pin .shead b{font-size:10px}
+  .stream.pin .sbtns a,.stream.pin .sbtns button:not([data-act=pin]){display:none}
+
+  /* ---- alerts + toast ---- */
+  #alerts.on{border-color:rgba(124,245,196,.55);color:var(--mint);box-shadow:0 0 16px rgba(124,245,196,.18)}
+  #toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);z-index:60;width:min(400px,calc(100vw - 24px));padding:12px 16px;border-radius:14px;background:rgba(18,22,50,.96);border:1px solid rgba(124,245,196,.45);box-shadow:0 10px 40px rgba(0,0,0,.6);font-size:14px;line-height:1.45;transition:transform .35s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+  #toast.show{transform:translate(-50%,0)}
+  #toast.big{font-size:16px;border-color:var(--mint);box-shadow:0 0 30px rgba(124,245,196,.35)}
+  #toast b{color:var(--mint)}
+
+  /* ---- playoffs + picks ---- */
+  .pnote{color:var(--dim);font-size:14px;line-height:1.5;margin-bottom:12px}
+  .pnote b{color:var(--txt)}
+  .bracket{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .pround h4{margin-top:4px}
+  .pmatch{border-radius:14px;padding:10px;margin-bottom:10px}
+  .pmatch.ours{border-color:rgba(124,245,196,.5);box-shadow:0 0 20px rgba(124,245,196,.12)}
+  .plbl{font-family:Orbitron,sans-serif;font-weight:800;font-size:12px;margin-bottom:6px}
+  .plbl small{font-family:'Space Grotesk',sans-serif;font-weight:400;color:var(--dim)}
+  .pside{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:9px;font-size:13px;margin-top:4px;background:rgba(255,255,255,.03);border-left:3px solid}
+  .pside.red{border-left-color:var(--red)}.pside.blue{border-left-color:var(--blue)}
+  .pside.won{background:rgba(61,245,160,.1)}
+  .pside.won b::after{content:" ✓";color:var(--win)}
+  .pside.us .pteams{color:var(--mint)}
+  .pside .me{font-weight:800;text-decoration:underline;text-underline-offset:3px}
+  .seed{font-family:Orbitron,sans-serif;font-size:10px;font-weight:800;color:var(--dim);min-width:22px}
+  .pteams{flex:1}
+  .pside b{font-family:Orbitron,sans-serif}
+  .plist{display:grid;gap:8px}
+  .pick{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px}
+  .pi{font-family:Orbitron,sans-serif;font-weight:900;font-size:18px;color:var(--violet);min-width:22px}
+  .pw{flex:1;min-width:0}
+  .pw b{font-family:Orbitron,sans-serif}
+  .pw small{color:var(--dim)}
+  .pstat{font-size:12.5px;color:var(--dim);margin-top:3px}
+  .pfit{font-size:12.5px;color:var(--tie);margin-top:3px}
+
+  /* ---- season chart ---- */
+  #seasonbox{margin-top:8px}
+  .season{border-radius:18px;padding:16px}
+  .chead{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+  .chead b{font-size:15px}.chead small{color:var(--dim);font-size:12px}
+  .chart{position:relative}
+  .chart svg{width:100%;height:auto;display:block}
+  .chart .grid{stroke:rgba(255,255,255,.08);stroke-width:1}
+  .chart .ytick{fill:var(--dim);font-size:11px;text-anchor:end;font-family:'Space Grotesk',sans-serif}
+  .chart .sep{stroke:rgba(255,255,255,.14);stroke-width:1}
+  .chart .evl{fill:var(--dim);font-size:11px;font-family:'Space Grotesk',sans-serif}
+  .chart .ln{fill:none;stroke:var(--mint);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .chart .pt{fill:var(--mint);stroke:#121633;stroke-width:2}
+  .chart .hov{fill:none;stroke:var(--mint);stroke-width:2;opacity:0}
+  .chart .hov.on{opacity:.7}
+  .chart .hit{fill:transparent;cursor:pointer}
+  .tip{position:absolute;pointer-events:none;width:150px;padding:7px 10px;border-radius:10px;background:rgba(10,12,30,.95);border:1px solid var(--line);font-size:12px;opacity:0;transition:opacity .15s;display:flex;flex-direction:column}
+  .tip.on{opacity:1}
+  .tip small{color:var(--dim)}.tip b{font-size:14px}
+  .stbl{margin-top:12px}
+  .stbl td{padding:7px 6px;text-align:right;border-top:1px solid rgba(255,255,255,.05);white-space:nowrap}
+  .stbl td:first-child{text-align:left;white-space:normal}
+  .stbl td small{display:block;color:var(--dim);font-size:11px}
+  .stbl .w{color:var(--win)}.stbl .l{color:var(--loss)}.stbl .t{color:var(--tie)}
   .msg{text-align:center;color:var(--dim);padding:28px;border:1px dashed var(--line);border-radius:18px;background:var(--card)}
   .err{color:#ffb4bd}
   .site{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:14px;font-weight:500;color:var(--txt);text-decoration:none;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
@@ -148,7 +260,7 @@
 
   @media (max-width:560px){
     .stats{grid-template-columns:repeat(2,1fr)}.sides{grid-template-columns:1fr}
-    .match{grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:12px 12px 12px 16px}.teams{font-size:13px}
+    .match{padding:12px 12px 12px 16px}.mrow{grid-template-columns:52px minmax(0,1fr) auto;gap:10px}.teams{font-size:13px}
     .match .lbl{font-size:14px}.score .pts{font-size:16px}
     .gauge{width:92px;height:92px}.gauge div b{font-size:20px}
     .next{padding:18px}
@@ -170,9 +282,13 @@
     <select id="season" aria-label="Season"></select>
     <select id="event" aria-label="Event"></select>
     <button id="refresh">↻ Refresh</button>
+    <button id="alerts">🔔 Alerts off</button>
   </div>
 
+  <div id="stream"></div>
   <div id="content"><div class="msg">Loading matches…</div></div>
+  <div id="seasonbox"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <div class="contact glass">
     <b>💡 Have an idea to make this better?</b>
@@ -345,7 +461,7 @@ async function loadEvents(season) {
     const p = {eventCode: code};
     try {
       const e = await get(`/events/${season}/${p.eventCode}`);
-      return {code: p.eventCode, name: e.name || p.eventCode, start: e.start || ''};
+      return {code: p.eventCode, name: e.name || p.eventCode, start: e.start || '', type: e.type || '', stream: eventStream(e)};
     } catch {
       return {code: p.eventCode, name: p.eventCode, start: ''};
     }
@@ -398,6 +514,7 @@ async function loadMatches() {
     .filter(m => (m.teams || []).some(t => t.teamNumber === TEAM))
     .sort(cmp);
   await render(ours, code, all || []);
+  renderStream();
   const when = source === 'official' && local && local.updated ? new Date(local.updated) : new Date();
   $('updated').textContent = 'updated ' + when.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   $('src').innerHTML = source === 'official'
@@ -488,15 +605,16 @@ function fieldStatus(all, next) {
 // Each team's strength is its OPR (points it adds to an alliance): a blend of its
 // season OPR and its OPR at this event, leaning on the event number as it plays more.
 const seasonOprCache = new Map();
-function seasonOpr(season, n) {
+function seasonQuick(season, n) {
   const k = season + ':' + n;
   const c = seasonOprCache.get(k);
   if (c && Date.now() - c.at < 120000) return c.p;  // season stats change slowly: reload every 2 min
-  const p = get(`/teams/${n}/quick-stats?season=${season}`)
-    .then(q => (q && q.tot && typeof q.tot.value === 'number') ? q.tot.value : null)
-    .catch(() => c ? c.p : null);
+  const p = get(`/teams/${n}/quick-stats?season=${season}`).catch(() => c ? c.p : null);
   seasonOprCache.set(k, {p, at: Date.now()});
   return p;
+}
+function seasonOpr(season, n) {
+  return seasonQuick(season, n).then(q => (q && q.tot && typeof q.tot.value === 'number') ? q.tot.value : null);
 }
 
 async function strengths(season, code, nums, evTeams) {
@@ -599,6 +717,7 @@ async function render(matches, code, all = matches) {
       const str = await strengths($('season').value, code, allNums, evTeams);
       const sigma = spread(all || []);
       odds = m => predict(m, str, sigma);
+      lastStr = str;
     } catch {}
   }
 
@@ -635,6 +754,7 @@ async function render(matches, code, all = matches) {
         <div class="partner">${partners.length
           ? `Partnering with <strong>${partners.map(n => `${n}${nm(n) ? ' ' + esc(nm(n)) : ''}${rankOf.has(n) ? ` (rank #${rankOf.get(n)})` : ''}`).join(' & ')}</strong>`
           : 'Playing solo this match'}</div>
+        ${scoutHTML(next, evTeams, all || [], nm)}
         ${(o => o ? `
         <div class="odds">
           <div class="gauge">
@@ -659,21 +779,28 @@ async function render(matches, code, all = matches) {
       ? teamsOn(m, s).map(n => `<span class="${n === TEAM ? 'us' : ''}">${n}</span>`).join(' · ')
       : teamsOn(m, s).map(n => `<span class="tm"><span class="${n === TEAM ? 'us' : ''}">${n}</span>${rk(n)}</span>`).join('');
     const red = pts(m.scores, 'red'), blue = pts(m.scores, 'blue');
+    const bd = m.hasBeenPlayed ? breakdownHTML(m) : '';
+    const key = code + ':' + matchLabel(m);
     return `
-      <div class="match glass ${r ? r.r : 'U'}">
+      <${bd ? `details data-k="${esc(key)}"${openRows.has(key) ? ' open' : ''}` : 'div'} class="match glass ${r ? r.r : 'U'}">
+        <${bd ? 'summary' : 'div'} class="mrow">
         <div class="lbl">${matchLabel(m)}<small>${side === 'red' ? 'Red' : 'Blue'}</small></div>
         <div class="teams"><div class="r">${fmtTeams('red')}</div><div class="b">${fmtTeams('blue')}</div></div>
         <div class="score">${m.hasBeenPlayed && red != null
           ? `<div class="pts"><span class="r">${red}</span> – <span class="b">${blue}</span></div><span class="res ${r ? r.r : 'U'}">${r ? {W:'WIN',L:'LOSS',T:'TIE'}[r.r] : 'PLAYED'}</span>`
           : `<span class="res U">${esc(m.scheduledStartTime && !isNaN(new Date(m.scheduledStartTime)) ? clockTime(new Date(m.scheduledStartTime)) : 'Upcoming')}</span>${(o => o ? `<div class="pct"><b>${o.win}%</b> win chance</div>` : '')(odds(m))}`}</div>
-      </div>`;
+        </${bd ? 'summary' : 'div'}>${bd}
+      </${bd ? 'details' : 'div'}>`;
   };
 
   if (upcoming.length > 1) html += '<h2>Coming up</h2>' + upcoming.slice(1).map(row).join('');
   if (played.length) html += '<h2>Results</h2>' + played.slice().reverse().map(row).join('');
+  html += playoffHTML(all || [], rankOf, nm);
+  html += pickHTML(ev, all || [], evTeams, nm, rankOf);
 
   $('live').classList.toggle('on', !!next && sameDay(next.scheduledStartTime));
   if (html !== lastHtml || !$('content').querySelector('.stats')) { $('content').innerHTML = html; lastHtml = html; }
+  checkAlerts(all || [], next, code);
   requestAnimationFrame(() => setTimeout(() => document.body.classList.add('ready'), 1200));
 }
 
@@ -681,7 +808,8 @@ function showError(e) {
   $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
 }
 
-let busy = false, shown = false, lastHtml = '';
+let busy = false, shown = false, lastHtml = '', lastStr = null;
+const openRows = new Set();
 function sameDay(t) { const d = t ? new Date(t) : null; return !!d && d.toDateString() === new Date().toDateString(); }
 async function refresh(auto) {
   if (busy) return;
@@ -699,6 +827,7 @@ async function refresh(auto) {
 async function changeSeason() {
   try {
     await loadEvents($('season').value);
+    loadSeason(true);
     await loadMatches();
     return true;
   } catch (e) { showError(e); return false; }
@@ -712,8 +841,440 @@ $('refresh').onclick = () => refresh();
   fillSeasons();
   loadTeam();
   await changeSeason();
-  timer = setInterval(() => { if (!document.hidden) (events.length ? refresh(true) : changeSeason()); }, 10000);
+  timer = setInterval(() => { if (!document.hidden) { events.length ? refresh(true) : changeSeason(); loadSeason(false); } }, 10000);
 })();
 </script>
+<script>
+// ===================== Live stream =====================
+function eventStream(e) {
+  if (!e) return '';
+  if (e.liveStreamURL) return e.liveStreamURL;
+  const w = Array.isArray(e.webcasts) ? e.webcasts[0] : null;
+  return w ? (typeof w === 'string' ? w : (w.url || w.link || '')) : '';
+}
+const streamKey = code => `gb-stream:${$('season').value}:${code}`;
+function safeUrl(raw) {
+  try { const u = new URL(raw); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; }
+}
+function embedFor(raw) {
+  const u = safeUrl(raw);
+  if (!u) return null;
+  const h = u.hostname.replace(/^(www|m)\./, '');
+  const yt = id => /^[\w-]{6,}$/.test(id) ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1` : null;
+  if (h === 'youtu.be') return yt(u.pathname.slice(1).split('/')[0]);
+  if (h === 'youtube.com') {
+    if (u.searchParams.get('v')) return yt(u.searchParams.get('v'));
+    let m = u.pathname.match(/^\/(live|embed|shorts)\/([\w-]{6,})/);
+    if (m && m[2] !== 'live_stream') return yt(m[2]);
+    m = u.pathname.match(/^\/channel\/(UC[\w-]+)/);
+    if (m) return `https://www.youtube.com/embed/live_stream?channel=${m[1]}&autoplay=1&mute=1&playsinline=1`;
+    return null;
+  }
+  if (h === 'twitch.tv') {
+    const ch = u.pathname.split('/')[1];
+    if (ch && /^\w+$/.test(ch) && !['videos', 'directory'].includes(ch))
+      return `https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true`;
+  }
+  return null;
+}
+let streamPinned = false;
+function renderStream(force) {
+  const box = $('stream'), code = $('event').value;
+  const ev = events.find(e => e.code === code);
+  if (!ev) { box.innerHTML = ''; box.dataset.sig = ''; return; }
+  const mine = localStorage.getItem(streamKey(code));
+  const url = mine || ev.stream || '';
+  const sig = code + '|' + url;
+  if (!force && box.dataset.sig === sig) return;  // don't reload a playing video
+  box.dataset.sig = sig;
+  const u = safeUrl(url);
+  if (!u) {
+    box.innerHTML = `<div class="streambar glass"><span>📺 No livestream link for this event yet.</span><button data-act="set">+ Add stream link</button></div>`;
+    return;
+  }
+  const em = embedFor(url);
+  box.innerHTML = `
+    <div class="stream glass${streamPinned && em ? ' pin' : ''}">
+      <div class="shead"><b><i class="dot"></i>Live stream</b>
+        <span class="sbtns">${em ? `<button data-act="pin">${streamPinned ? '⤢ Back to page' : '📌 Mini player'}</button>` : ''}
+        <a href="${esc(u.href)}" target="_blank" rel="noopener">Open ↗</a>
+        <button data-act="set">Change</button>${mine ? '<button data-act="clear">Remove</button>' : ''}</span></div>
+      ${em ? `<div class="player"><iframe src="${esc(em)}" title="Event livestream" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
+           : `<a class="watch" href="${esc(u.href)}" target="_blank" rel="noopener">▶ Watch live ↗</a><small class="snote">This link can't play inside the page, so it opens in a new tab. A link to the live video itself (not the channel page) can play here.</small>`}
+    </div>`;
+}
+$('stream').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  const code = $('event').value;
+  if (act === 'set') {
+    const cur = localStorage.getItem(streamKey(code)) || (events.find(x => x.code === code) || {}).stream || '';
+    const v = prompt("Paste the YouTube or Twitch link for this event's livestream:", cur);
+    if (v == null) return;
+    if (v.trim() && !safeUrl(v.trim())) { toast('That doesn\'t look like a web link. Copy the whole link starting with https://'); return; }
+    v.trim() ? localStorage.setItem(streamKey(code), v.trim()) : localStorage.removeItem(streamKey(code));
+    renderStream(true);
+  } else if (act === 'clear') {
+    localStorage.removeItem(streamKey(code)); renderStream(true);
+  } else if (act === 'pin') {
+    streamPinned = !streamPinned;
+    const card = $('stream').querySelector('.stream');
+    card.classList.toggle('pin', streamPinned);   // CSS only, so the video keeps playing
+    e.target.closest('[data-act]').textContent = streamPinned ? '⤢ Back to page' : '📌 Mini player';
+  }
+});
+
+// ===================== Match alerts =====================
+let audioCtx = null;
+const alertsOn = () => localStorage.getItem('gb-alerts') === 'on';
+function paintAlertBtn() { $('alerts').textContent = alertsOn() ? '🔔 Alerts on' : '🔕 Alerts off'; $('alerts').classList.toggle('on', alertsOn()); }
+paintAlertBtn();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+$('alerts').onclick = async () => {
+  if (alertsOn()) { localStorage.setItem('gb-alerts', 'off'); paintAlertBtn(); toast('Alerts off'); return; }
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  let perm = 'unsupported';
+  if ('Notification' in window) { try { perm = await Notification.requestPermission(); } catch { perm = Notification.permission; } }
+  localStorage.setItem('gb-alerts', 'on'); paintAlertBtn();
+  const ios = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+  toast(perm === 'granted' ? "Alerts on! You'll get a notification at 2 matches away and when Gigabite is up."
+    : ios ? 'Alerts on in this page. For phone notifications on iPhone: Share → Add to Home Screen, then open it from there.'
+    : 'Alerts on in this page (beep + vibrate). Allow notifications in your browser to get them outside the page too.');
+};
+function beep() {
+  if (!audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    [0, 0.18].forEach(d => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.3, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15);
+      o.connect(g).connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.16);
+    });
+  } catch {}
+}
+function notify(title, body) {
+  toast(`<b>${esc(title)}</b><br>${esc(body)}`, true);
+  try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch {}
+  beep();
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const opts = {body, icon: 'apple-touch-icon.png', badge: 'favicon.png', tag: 'gigabite-' + title};
+    (navigator.serviceWorker ? navigator.serviceWorker.getRegistration() : Promise.resolve(null))
+      .then(r => r ? r.showNotification(title, opts) : new Notification(title, opts))
+      .catch(() => { try { new Notification(title, opts); } catch {} });
+  }
+}
+function matchesAway(all, next) {
+  const order = all.filter(m => (m.teams || []).length).slice().sort(cmp);
+  const cur = order.findIndex(m => !m.hasBeenPlayed), mine = order.indexOf(next);
+  return cur < 0 || mine < 0 ? null : mine - cur;
+}
+function checkAlerts(all, next, code) {
+  if (!alertsOn() || !next || !sameDay(next.scheduledStartTime)) return;
+  const away = matchesAway(all, next);
+  if (away == null) return;
+  const stage = away <= 0 ? 'now' : away <= 2 ? 'soon' : null;
+  if (!stage) return;
+  const key = `${$('season').value}:${code}:${matchLabel(next)}`;
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem('gb-alerted') || '[]'); } catch {}
+  if (done.includes(key + ':' + stage) || (stage === 'soon' && done.includes(key + ':now'))) return;
+  done.push(key + ':' + stage);
+  localStorage.setItem('gb-alerted', JSON.stringify(done.slice(-60)));
+  const side = sideOf(next) === 'red' ? 'Red' : 'Blue';
+  if (stage === 'now') notify(`Gigabite is up now! ${matchLabel(next)}`, `${side} alliance. Good luck! 🤖`);
+  else notify(`Gigabite is ${away === 1 ? 'next' : away + ' matches away'}`, `${matchLabel(next)} on the ${side} alliance. Get to the queue!`);
+}
+let toastTimer;
+function toast(html, big) {
+  const t = $('toast');
+  t.innerHTML = html; t.className = 'show' + (big ? ' big' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = '', big ? 9000 : 5000);
+}
+$('toast').onclick = () => $('toast').className = '';
+
+// ===================== Team phase stats (scouting + picks) =====================
+const ENDGAME = /^dc.*(Park|Base|Ascent|Hang|Endgame|Climb)/i;
+function phaseSplit(obj) {
+  if (!obj) return null;
+  const n = k => typeof obj[k] === 'number' ? obj[k] : 0;
+  let eg = 0;
+  for (const k of Object.keys(obj)) if (ENDGAME.test(k) && /Points$/.test(k)) eg += n(k);
+  const total = typeof obj.totalPointsNp === 'number' ? obj.totalPointsNp : n('totalPoints');
+  return {auto: n('autoPoints'), driver: n('dcPoints') - eg, endgame: eg, total};
+}
+async function teamPhases(evTeams, nums) {
+  const season = $('season').value, out = {};
+  await Promise.all(nums.map(async n => {
+    const t = evTeams.find(x => x.teamNumber === n);
+    if (t && t.stats && t.stats.opr && t.stats.qualMatchesPlayed) {
+      out[n] = {...phaseSplit(t.stats.opr), src: 'event', played: t.stats.qualMatchesPlayed};
+    } else {
+      const q = await seasonQuick(season, n);
+      if (q && q.tot) {
+        const eg = (q.eg && q.eg.value) || 0;
+        out[n] = {auto: (q.auto && q.auto.value) || 0, driver: ((q.dc && q.dc.value) || 0) - eg, endgame: eg, total: q.tot.value, src: 'season'};
+      }
+    }
+  }));
+  return out;
+}
+const r0 = x => x == null || isNaN(x) ? '–' : Math.round(Math.max(0, x));
+
+// ===================== Scouting card =====================
+let scoutCache = {key: '', html: ''};
+function lastScores(all, n, k = 3) {
+  return all.filter(m => m.hasBeenPlayed && m.scores && (m.teams || []).some(t => t.teamNumber === n))
+    .sort((a, b) => cmp(b, a)).slice(0, k)
+    .map(m => { const s = (m.teams.find(t => t.teamNumber === n).alliance || '').toLowerCase(); return pts(m.scores, s); })
+    .filter(x => x != null);
+}
+function scoutHTML(next, evTeams, all, nm) {
+  // Phase stats load async; render from cache and fill it for the next refresh.
+  const nums = next.teams.map(t => t.teamNumber);
+  const key = $('season').value + ':' + $('event').value + ':' + matchLabel(next) + ':' + all.filter(m => m.hasBeenPlayed).length;
+  if (scoutCache.key !== key) {
+    scoutCache.key = key;
+    teamPhases(evTeams, nums).then(ph => {
+      if (scoutCache.key !== key) return;
+      scoutCache.ph = ph;
+      const box = document.querySelector('.scout');
+      if (box) box.outerHTML = buildScout(next, ph, all, nm);
+    });
+    return scoutCache.ph && scoutCache.forKey === matchLabel(next) ? buildScout(next, scoutCache.ph, all, nm) : '<div class="scout"><h3>🔎 Scouting</h3><small class="snote">Loading team stats…</small></div>';
+  }
+  return buildScout(next, scoutCache.ph || {}, all, nm);
+}
+function buildScout(next, ph, all, nm) {
+  scoutCache.forKey = matchLabel(next);
+  const side = sideOf(next), other = side === 'red' ? 'blue' : 'red';
+  const rowFor = (n, s) => {
+    const p = ph[n] || {};
+    const last = lastScores(all, n);
+    return `<tr class="${s}${n === TEAM ? ' us' : ''}"><td><b>${n}</b><small>${esc(nm(n) || '')}</small><small class="last">Last: ${last.length ? last.join(' · ') : '–'}</small></td><td>${r0(p.auto)}</td><td>${r0(p.driver)}</td><td>${r0(p.endgame)}</td><td class="tot">${r0(p.total)}</td></tr>`;
+  };
+  const anySeason = Object.values(ph).some(p => p.src === 'season');
+  return `<div class="scout">
+    <h3>🔎 Scouting</h3>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Team</th><th>Auto</th><th>Driver</th><th>End</th><th>Total</th></tr></thead>
+      <tbody>${teamsOn(next, side).map(n => rowFor(n, side)).join('')}<tr class="gap"><td colspan="5"></td></tr>${teamsOn(next, other).map(n => rowFor(n, other)).join('')}</tbody>
+    </table></div>
+    <small class="snote">Points each team usually adds (OPR) in autonomous, driver-controlled and endgame${anySeason ? ', from this event, or from the season for teams that haven\'t played here yet' : ' at this event'}. "Last" = their alliance's last 3 scores here, newest first.</small>
+  </div>`;
+}
+
+// ===================== Score breakdown =====================
+const CORE = ['autoPoints', 'dcPoints', 'penaltyPointsByOpp', 'penaltyPointsCommitted', 'totalPoints', 'totalPointsNp'];
+function nice(k) {
+  return k.replace(/Points$/, '').replace(/^(auto|dc)/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase()).trim();
+}
+function breakdownHTML(m) {
+  const R = m.scores && m.scores.red, B = m.scores && m.scores.blue;
+  if (!R || !B || typeof R.autoPoints !== 'number') return '';
+  const v = (o, k) => typeof o[k] === 'number' ? o[k] : 0;
+  const details = pre => Object.keys(R).filter(k => k.startsWith(pre) && /Points$/.test(k) && !CORE.includes(k) && !/Individual/.test(k) && typeof R[k] === 'number' && (v(R, k) || v(B, k)));
+  const side = sideOf(m);
+  const line = (label, k, cls = '') => `<tr class="${cls}"><td>${label}</td><td class="r">${v(R, k)}</td><td class="b">${v(B, k)}</td></tr>`;
+  return `<div class="bd"><table>
+    <thead><tr><th></th><th class="r">Red${side === 'red' ? ' (us)' : ''}</th><th class="b">Blue${side === 'blue' ? ' (us)' : ''}</th></tr></thead>
+    <tbody>
+      ${line('Autonomous', 'autoPoints', 'main')}${details('auto').map(k => line(nice(k), k, 'sub')).join('')}
+      ${line('Driver-controlled', 'dcPoints', 'main')}${details('dc').map(k => line(nice(k), k, 'sub')).join('')}
+      ${line('Penalty points received', 'penaltyPointsByOpp', 'main')}
+      ${line('Total', 'totalPoints', 'total')}
+    </tbody></table></div>`;
+}
+$('content').addEventListener('toggle', e => {
+  const d = e.target;
+  if (d.tagName !== 'DETAILS' || !d.dataset.k) return;
+  d.open ? openRows.add(d.dataset.k) : openRows.delete(d.dataset.k);
+}, true);
+
+// ===================== Playoff bracket =====================
+const ROUNDS = {
+  4: s => s <= 2 ? 'Upper bracket · Round 1' : s === 3 ? 'Lower bracket · Round 1' : s === 4 ? 'Upper bracket · Final' : s === 5 ? 'Lower bracket · Final' : 'Finals',
+  8: s => s <= 4 ? 'Upper bracket · Round 1' : s <= 6 ? 'Lower bracket · Round 1' : s <= 8 ? 'Upper bracket · Round 2' : s <= 10 ? 'Lower bracket · Round 2' : s === 11 ? 'Upper bracket · Final' : s === 12 ? 'Lower bracket · Round 3' : s === 13 ? 'Lower bracket · Final' : 'Finals',
+};
+function playoffHTML(all, rankOf, nm) {
+  const po = all.filter(m => m.tournamentLevel !== 'Quals' && (m.teams || []).length).sort(cmp);
+  if (!po.length) return '';
+  // Alliances: each captain plus their partners; seeded by the captain's qualification rank.
+  const allyOf = new Map(), members = new Map();
+  for (const m of po) for (const side of ['Red', 'Blue']) {
+    const ts = m.teams.filter(t => t.alliance === side);
+    const cap = (ts.find(t => t.allianceRole === 'Captain') || ts[0] || {}).teamNumber;
+    if (!cap) continue;
+    if (!members.has(cap)) members.set(cap, new Set());
+    for (const t of ts) { members.get(cap).add(t.teamNumber); allyOf.set(t.teamNumber, cap); }
+  }
+  const caps = [...members.keys()].sort((a, b) => (rankOf.get(a) || 99) - (rankOf.get(b) || 99));
+  const seed = new Map(caps.map((c, i) => [c, i + 1]));
+  const ourCap = allyOf.get(TEAM);
+  const roundOf = ROUNDS[caps.length <= 4 ? 4 : 8];
+  const groups = [];
+  let finals = 0;
+  for (const m of po) {
+    const s = series(m) || num(m);
+    let label = m.tournamentLevel === 'DoubleElim' && roundOf ? roundOf(s) : m.tournamentLevel === 'Finals' ? 'Finals' : m.tournamentLevel === 'Semis' ? 'Semifinals' : 'Playoffs';
+    if (label === 'Finals') finals++;
+    let g = groups.find(g => g.label === label);
+    if (!g) groups.push(g = {label, ms: []});
+    g.ms.push({m, fin: label === 'Finals' ? finals : 0});
+  }
+  const sideBox = (m, side) => {
+    const ts = m.teams.filter(t => t.alliance === side).map(t => t.teamNumber);
+    const cap = allyOf.get(ts[0]);
+    const sc = pts(m.scores, side.toLowerCase()), op = pts(m.scores, side === 'Red' ? 'blue' : 'red');
+    const won = m.hasBeenPlayed && sc != null && op != null && sc > op;
+    return `<div class="pside ${side.toLowerCase()}${cap === ourCap ? ' us' : ''}${won ? ' won' : ''}">
+      <span class="seed">A${seed.get(cap) || '?'}</span><span class="pteams">${ts.map(n => `<span${n === TEAM ? ' class="me"' : ''}>${n}</span>`).join(' ')}</span>
+      <b>${m.hasBeenPlayed && sc != null ? sc : ''}</b></div>`;
+  };
+  const ourNext = po.find(m => !m.hasBeenPlayed && m.teams.some(t => t.teamNumber === TEAM));
+  const head = ourCap
+    ? `<div class="pnote">Gigabite is on <b>Alliance ${seed.get(ourCap)}</b> (${[...members.get(ourCap)].join(', ')}).${ourNext ? ` Next: <b>${matchLabel(ourNext)}</b> vs Alliance ${seed.get(allyOf.get(ourNext.teams.find(t => t.teamNumber !== TEAM && allyOf.get(t.teamNumber) !== ourCap).teamNumber))}.` : ''}</div>`
+    : `<div class="pnote">Gigabite isn't in the playoffs at this event.</div>`;
+  return `<h2>Playoffs</h2>${head}<div class="bracket">${groups.map(g => `
+    <div class="pround"><h4>${g.label}</h4>${g.ms.map(({m, fin}) => `
+      <div class="pmatch glass${m.teams.some(t => allyOf.get(t.teamNumber) === ourCap) ? ' ours' : ''}">
+        <div class="plbl">${fin ? 'Finals ' + fin : matchLabel(m)}${m.hasBeenPlayed ? '' : ` <small>${esc(m.scheduledStartTime ? clockTime(new Date(m.scheduledStartTime)) : 'upcoming')}</small>`}</div>
+        ${sideBox(m, 'Red')}${sideBox(m, 'Blue')}
+      </div>`).join('')}</div>`).join('')}</div>`;
+}
+
+// ===================== Alliance pick helper =====================
+const NO_PLAYOFFS = ['LeagueMeet', 'Scrimmage'];
+let pickCache = {key: '', html: ''};
+function pickHTML(ev, all, evTeams, nm, rankOf) {
+  if (!ev || !ev.type || NO_PLAYOFFS.includes(ev.type)) return '';
+  if (all.some(m => m.tournamentLevel !== 'Quals' && (m.teams || []).length)) return '';   // playoffs already set
+  const quals = all.filter(m => m.tournamentLevel === 'Quals');
+  if (!quals.some(m => m.hasBeenPlayed)) return '';
+  const key = ev.code + ':' + quals.filter(m => m.hasBeenPlayed).length;
+  if (pickCache.key !== key) {
+    pickCache.key = key;
+    const nums = evTeams.map(t => t.teamNumber);
+    teamPhases(evTeams, nums).then(ph => {
+      if (pickCache.key !== key) return;
+      pickCache.html = buildPicks(ph, nm, rankOf, quals);
+      const box = document.querySelector('.picks');
+      if (box) box.outerHTML = pickCache.html;
+    });
+  }
+  return pickCache.html || '<div class="picks"><h2>Alliance selection helper</h2><div class="msg">Crunching team stats…</div></div>';
+}
+function buildPicks(ph, nm, rankOf, quals) {
+  const teams = Object.keys(ph).map(Number).filter(n => ph[n].total != null);
+  if (teams.length < 3) return '';
+  const avg = k => teams.reduce((a, n) => a + (ph[n][k] || 0), 0) / teams.length;
+  const A = {auto: avg('auto'), driver: avg('driver'), endgame: avg('endgame')};
+  const me = ph[TEAM];
+  const names = {auto: 'autonomous', driver: 'driver-controlled', endgame: 'endgame'};
+  let weak = null;
+  if (me) weak = Object.keys(A).filter(k => A[k] > 0.5).sort((a, b) => (me[a] / A[a]) - (me[b] / A[b]))[0] || null;
+  const score = n => (lastStr ? lastStr(n) : ph[n].total) * 0.6 + ph[n].total * 0.4 + (weak ? 0.5 * ((ph[n][weak] || 0) - A[weak]) : 0);
+  const list = teams.filter(n => n !== TEAM).sort((a, b) => score(b) - score(a)).slice(0, 8);
+  const done = quals.every(m => m.hasBeenPlayed);
+  return `<div class="picks"><h2>Alliance selection helper</h2>
+    <div class="pnote">${done ? 'Qualifications are done.' : 'Based on matches so far. This updates as qualifications finish.'}
+    ${weak ? ` Gigabite's weakest area compared to this event is <b>${names[weak]}</b>, so teams strong there get a boost.` : ''}
+    Top-ranked teams usually become alliance captains: if Gigabite is a captain, pick from the top of this list; if not, these are the alliances you'd most want to join.</div>
+    <div class="plist">${list.map((n, i) => {
+      const p = ph[n], strong = weak && p[weak] > A[weak] * 1.25;
+      return `<div class="pick glass"><span class="pi">${i + 1}</span>
+        <div class="pw"><b>${n}</b> <small>${esc(nm(n) || '')}</small>${rankOf.has(n) ? `<em class="rk${rankOf.get(n) <= 4 ? ' top' : ''}">#${rankOf.get(n)}</em>` : ''}
+          <div class="pstat">Total ${r0(p.total)} · Auto ${r0(p.auto)} · Driver ${r0(p.driver)} · End ${r0(p.endgame)}</div>
+          ${strong ? `<div class="pfit">⭐ Strong at ${names[weak]}, where Gigabite is weakest</div>` : ''}</div></div>`;
+    }).join('')}</div></div>`;
+}
+
+// ===================== Season progress =====================
+let seasonData = {season: null, at: 0, busy: false};
+async function loadSeason(force) {
+  const season = $('season').value;
+  if (seasonData.busy) return;
+  if (!force && seasonData.season === season && Date.now() - seasonData.at < 300000) return;
+  if (!events.length || events.some(e => e.official)) { $('seasonbox').innerHTML = ''; return; }
+  seasonData.busy = true;
+  try {
+    const parts = await get(`/teams/${TEAM}/events/${season}`).catch(() => []);
+    const evs = events.slice().sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    const rows = await Promise.all(evs.map(async e => {
+      const ms = await get(`/events/${season}/${e.code}/matches`).catch(() => []);
+      const ours = (ms || []).filter(m => m.hasBeenPlayed && m.scores && (m.teams || []).some(t => t.teamNumber === TEAM)).sort(cmp);
+      const pts_ = ours.map(m => { const r = result(m); return r ? {score: r.us, r: r.r, label: matchLabel(m)} : null; }).filter(Boolean);
+      const st = ((parts || []).find(p => p.eventCode === e.code) || {}).stats || {};
+      return {e, pts: pts_, rank: st.rank, opr: st.opr && st.opr.totalPointsNp};
+    }));
+    if (season !== $('season').value) return;
+    seasonData = {season, at: Date.now(), busy: false, rows};
+    drawSeason(rows);
+  } finally { seasonData.busy = false; }
+}
+let resizeT;
+addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => seasonData.rows && drawSeason(seasonData.rows), 200); });
+function shortName(n) {
+  if (/scrimmage/i.test(n)) return 'Scrimmage';
+  const meet = n.match(/Meet\s*#?\s*(\w+)/i);
+  if (meet) return 'Meet ' + meet[1];
+  if (/championship/i.test(n)) return 'Championship';
+  if (/qualifier/i.test(n)) return 'Qualifier';
+  if (/tournament/i.test(n)) return 'League Tournament';
+  return n.replace(/\s+/g, ' ').trim();
+}
+const fit = (t, px) => { const k = Math.max(3, Math.floor(px / 6.3)); return t.length > k ? t.slice(0, k - 1) + '…' : t; };
+function drawSeason(rows) {
+  const withPts = rows.filter(r => r.pts.length);
+  if (!withPts.length) { $('seasonbox').innerHTML = ''; return; }
+  const all = withPts.flatMap(r => r.pts);
+  const max = Math.max(50, Math.ceil(Math.max(...all.map(p => p.score)) / 50) * 50);
+  const W = Math.round(Math.max(300, Math.min(760, ($('seasonbox').clientWidth || 640) - 34))), H = 230, L = 32, R = 10, T = 26, B = 14;
+  const n = all.length, step = (W - L - R) / Math.max(1, n - 1 + (withPts.length - 1) * 0.8);
+  let x = L, svg = '', dots = '', seps = '', labels = '', hits = '';
+  const y = v => T + (H - T - B) * (1 - v / max);
+  for (let g = 0; g <= max; g += max > 150 ? 50 : 25)
+    svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/><text class="ytick" x="${L - 6}" y="${y(g) + 4}">${g}</text>`;
+  withPts.forEach((r, gi) => {
+    if (gi) { x += step * 0.8; seps += `<line class="sep" x1="${x - step * 0.9}" x2="${x - step * 0.9}" y1="${T - 18}" y2="${H - B}"/>`; }
+    const x0 = x;
+    let d = '';
+    r.pts.forEach((p, i) => {
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y(p.score).toFixed(1);
+      dots += `<circle class="pt" cx="${x.toFixed(1)}" cy="${y(p.score).toFixed(1)}" r="4.5"/>`;
+      hits += `<rect class="hit" x="${(x - step / 2).toFixed(1)}" y="${T}" width="${Math.max(step, 14).toFixed(1)}" height="${H - T - B}" data-tip="${esc(shortName(r.e.name))} · ${esc(p.label)}|${p.score} points · ${({W: 'Win', L: 'Loss', T: 'Tie'})[p.r]}" data-x="${x.toFixed(1)}" data-y="${y(p.score).toFixed(1)}"/>`;
+      if (i < r.pts.length - 1) x += step;
+    });
+    svg += `<path class="ln" d="${d}"/>`;
+    labels += `<text class="evl" x="${x0}" y="${T - 10}">${esc(fit(shortName(r.e.name), x - x0 + step * 0.7))}</text>`;
+    x += step;
+  });
+  const best = all.reduce((a, p) => p.score > a.score ? p : a, all[0]);
+  const table = rows.map(r => {
+    const w = r.pts.filter(p => p.r === 'W').length, l = r.pts.filter(p => p.r === 'L').length, t = r.pts.filter(p => p.r === 'T').length;
+    const avg = r.pts.length ? Math.round(r.pts.reduce((a, p) => a + p.score, 0) / r.pts.length) : null;
+    return `<tr><td>${esc(r.e.name)}<small>${esc(fmtDate(r.e.start))}</small></td><td>${r.rank ? '#' + r.rank : '–'}</td>
+      <td>${r.pts.length ? `<span class="w">${w}W</span> <span class="l">${l}L</span>${t ? ` <span class="t">${t}T</span>` : ''}` : '–'}</td>
+      <td>${avg ?? '–'}</td><td>${r.pts.length ? Math.max(...r.pts.map(p => p.score)) : '–'}</td><td>${r.opr != null ? Math.round(r.opr) : '–'}</td></tr>`;
+  }).join('');
+  $('seasonbox').innerHTML = `<h2>Season progress</h2>
+    <div class="season glass">
+      <div class="chead"><b>Gigabite's alliance score, every match this season</b><small>Season best ${best.score} · hover or tap a dot for details</small></div>
+      <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of Gigabite's alliance score in each match this season">${svg}${seps}${labels}${dots}<circle class="hov" r="7" cx="-20" cy="-20"/>${hits}</svg><div class="tip"></div></div>
+      <div class="tblwrap"><table class="stbl"><thead><tr><th>Event</th><th>Rank</th><th>Record</th><th>Avg</th><th>Best</th><th>OPR</th></tr></thead><tbody>${table}</tbody></table></div>
+    </div>`;
+  const chart = $('seasonbox').querySelector('.chart'), tip = chart.querySelector('.tip'), hov = chart.querySelector('.hov');
+  const show = el => {
+    const [a, b] = el.dataset.tip.split('|');
+    tip.innerHTML = `<small>${a}</small><b>${b}</b>`;
+    const box = chart.getBoundingClientRect(), sx = box.width / W;
+    tip.style.left = Math.min(box.width - 150, Math.max(0, el.dataset.x * sx - 75)) + 'px';
+    tip.style.top = Math.max(0, el.dataset.y * sx - 58) + 'px';
+    tip.classList.add('on'); hov.classList.add('on'); hov.setAttribute('cx', el.dataset.x); hov.setAttribute('cy', el.dataset.y);
+  };
+  chart.querySelectorAll('.hit').forEach(h => { h.addEventListener('pointerenter', () => show(h)); h.addEventListener('click', () => show(h)); });
+  chart.addEventListener('pointerleave', () => { tip.classList.remove('on'); hov.classList.remove('on'); });
+}
+</script>
+
 </body>
 </html>
