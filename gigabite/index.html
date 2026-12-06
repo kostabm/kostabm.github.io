@@ -20,6 +20,8 @@
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
   .stat b{display:block;font-size:28px}
+  .stat.rank{border-color:rgba(124,245,196,.45)}
+  .stat.rank b{color:#7cf5c4}
   .stat span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
   h2{font-size:13px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:28px 0 12px}
   .next{background:linear-gradient(135deg,#1b2050,#141830);border:1px solid rgba(139,123,255,.4);border-radius:20px;padding:20px}
@@ -358,10 +360,10 @@ function seasonOpr(season, n) {
   return seasonOprCache.get(k);
 }
 
-async function strengths(season, code, nums) {
+async function strengths(season, code, nums, evTeams) {
   const ev = {};
   try {
-    for (const t of await get(`/events/${season}/${code}/teams`) || []) {
+    for (const t of evTeams || []) {
       const st = t.stats;
       if (st && st.opr && typeof st.opr.totalPoints === 'number')
         ev[t.teamNumber] = {opr: st.opr.totalPoints, n: st.qualMatchesPlayed || 0,
@@ -441,12 +443,19 @@ async function render(matches, code, all = matches) {
   const resolved = new Map(await Promise.all(nums.map(async n => [n, await teamName(n)])));
   const nm = n => resolved.get(n) || '';
 
+  // Event standings (rank, ranking points) and per-team stats.
+  let evTeams = [];
+  try { evTeams = await get(`/events/${$('season').value}/${code}/teams`) || []; } catch {}
+  const ranked = evTeams.filter(t => t.stats && t.stats.rank);
+  const me = ranked.find(t => t.teamNumber === TEAM);
+  const rank = me ? me.stats.rank : null;
+
   let odds = () => null;
   const upcomingTeams = [...new Set(matches.filter(m => !m.hasBeenPlayed).flatMap(m => m.teams.map(t => t.teamNumber)))];
   if (upcomingTeams.length) {
     try {
       const allNums = [...new Set((all || []).flatMap(m => (m.teams || []).map(t => t.teamNumber)))];
-      const str = await strengths($('season').value, code, allNums);
+      const str = await strengths($('season').value, code, allNums, evTeams);
       const sigma = spread(all || []);
       odds = m => predict(m, str, sigma);
     } catch {}
@@ -454,8 +463,8 @@ async function render(matches, code, all = matches) {
 
   let html = `
     <div class="stats">
+      <div class="stat rank"><b>${rank ? '#' + rank : '–'}</b><span>${rank ? `Rank of ${ranked.length}` : 'Rank'}</span></div>
       <div class="stat"><b>${w}-${l}-${t}</b><span>Record</span></div>
-      <div class="stat"><b>${played.length}</b><span>Played</span></div>
       <div class="stat"><b>${upcoming.length}</b><span>To go</span></div>
       <div class="stat"><b>${played.length ? high : '–'}</b><span>High score</span></div>
     </div>`;
