@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-06.7">
+<meta name="gb-version" content="2026-12-06.8">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -752,15 +752,32 @@ async function activeTeams() {
   if (set.size) localStorage.setItem('gb-active', JSON.stringify({season, at: Date.now(), list: [...set]}));
   return set;
 }
-const nvTeamsP = Promise.all([get('/teams/search?region=USNV&limit=500'), activeTeams().catch(() => null)]).then(([all, active]) => {
+// Build the menu from a saved copy straight away, then from FTCScout as answers arrive.
+function buildTeams(all, active) {
   const list = active && active.size ? all.filter(t => active.has(t.number) || (t.rookieYear || 0) >= currentSeason()) : all;
   const map = new Map(list.map(t => [t.number, {...t, region: region(t.city)}]));
   map.set(HOME, {...(map.get(HOME) || {}), number: HOME, name: 'Gigabite', city: 'South Lake Tahoe', region: 'Northern Nevada'});
   if (!map.has(TEAM)) map.set(TEAM, {number: TEAM, name: TNAME, region: 'Other'});
   NV_TEAMS = map;
   for (const [n, t] of map) if (n !== HOME && n !== TEAM && t.name) names.set(n, Promise.resolve(t.name));
+  Promise.resolve().then(paintTeamMenu);
   return map;
-}).catch(() => NV_TEAMS);
+}
+function cachedActive() {
+  try { const c = JSON.parse(localStorage.getItem('gb-active') || 'null'); return c && c.list ? new Set(c.list) : null; } catch { return null; }
+}
+try {
+  const c = JSON.parse(localStorage.getItem('gb-nvteams') || 'null');
+  if (c && c.list && c.list.length) buildTeams(c.list, cachedActive());
+} catch {}
+const allTeamsP = get('/teams/search?region=USNV&limit=500').then(all => {
+  try { localStorage.setItem('gb-nvteams', JSON.stringify({at: Date.now(), list: all.map(({number, name, city, rookieYear}) => ({number, name, city, rookieYear}))})); } catch {}
+  buildTeams(all, cachedActive());
+  return all;
+});
+const nvTeamsP = Promise.all([allTeamsP, activeTeams().catch(() => null)])
+  .then(([all, active]) => buildTeams(all, active))
+  .catch(() => NV_TEAMS.size ? NV_TEAMS : allTeamsP.then(all => buildTeams(all, null)).catch(() => NV_TEAMS));
 const tName = n => n === HOME ? 'Gigabite' : n === TEAM ? TNAME : (NV_TEAMS.get(n) || {}).name || 'Team ' + n;
 function teamOptions(selected) {
   const groups = {'Northern Nevada': [], 'Southern Nevada': [], 'Other': []};
@@ -769,12 +786,22 @@ function teamOptions(selected) {
     `<optgroup label="${label}">${r.sort((a, b) => a - b).map(n =>
       `<option value="${n}"${n === selected ? ' selected' : ''}>${n} · ${esc(tName(n))}${n === HOME ? ' ⭐' : ''}</option>`).join('')}</optgroup>`).join('');
 }
+let teamsReady = false;
+function paintTeamMenu() {
+  const sel = $('team');
+  if (!sel || !NV_TEAMS.size) return;
+  sel.innerHTML = teamOptions(TEAM) + (teamsReady ? '' : '<option disabled>Loading more teams…</option>')
+    + '<option value="other">🔎 Any other team (type a number)…</option>';
+  sel.value = String(TEAM);
+}
 async function fillTeams() {
   const sel = $('team');
+  if (!NV_TEAMS.size) sel.innerHTML = `<option value="${TEAM}">${TEAM} · ${esc(TNAME)}</option><option disabled>Loading Nevada teams…</option><option value="other">🔎 Any other team (type a number)…</option>`;
   sel.value = String(TEAM);
-  if (sel.value !== String(TEAM)) { const o = new Option(`${TEAM} · ${TNAME}`, TEAM); sel.add(o); sel.value = String(TEAM); }
+  paintTeamMenu();
   await nvTeamsP;
-  if (NV_TEAMS.size) { sel.innerHTML = teamOptions(TEAM); sel.value = String(TEAM); }
+  teamsReady = true;
+  paintTeamMenu();
 }
 function goTeam(n) {
   localStorage.setItem('gb-team', n);
@@ -783,7 +810,13 @@ function goTeam(n) {
   u.hash = '';
   location.href = u.href;
 }
-$('team').onchange = () => goTeam(+$('team').value);
+$('team').onchange = () => {
+  const v = $('team').value;
+  if (v !== 'other') return goTeam(+v);
+  $('team').value = String(TEAM);
+  const n = parseInt((prompt('Team number (any FTC team in the world):') || '').replace(/\D/g, ''), 10);
+  if (n > 0 && n < 100000) goTeam(n);
+};
 
 function fillSeasons() {
   const now = currentSeason();
