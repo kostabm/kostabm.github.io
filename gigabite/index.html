@@ -31,6 +31,11 @@
   .clock .at{font-size:30px;font-weight:700;letter-spacing:-.02em}
   .clock .cd{font-size:18px;font-weight:700;color:#7cf5c4}
   .clock .late{flex-basis:100%;font-size:13px;color:var(--tie)}
+  .field{display:inline-block;font-size:14px;color:var(--dim);background:rgba(255,255,255,.05);border-radius:99px;padding:5px 12px;margin:-6px 0 12px}
+  .field b{color:var(--txt)}
+  .field.now{background:rgba(124,245,196,.15);color:#7cf5c4;animation:pulse 1.6s ease-in-out infinite}
+  .field.now b{color:#7cf5c4}
+  @keyframes pulse{50%{opacity:.55}}
   .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .side{border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
   .side.red{border-left:4px solid var(--red)}.side.blue{border-left:4px solid var(--blue)}
@@ -85,7 +90,7 @@
 
   <div id="content"><div class="msg">Loading matches…</div></div>
 
-  <footer>Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every minute · <span id="updated"></span></footer>
+  <footer>Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every 10 seconds · <span id="updated"></span></footer>
 </div>
 
 <script>
@@ -281,7 +286,7 @@ async function loadMatches() {
   const season = $('season').value;
   const code = $('event').value;
   if (!code || !events.length) {
-    $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for Gigabite yet.<br>It can lag behind during competitions. This page will keep checking every minute.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
+    $('content').innerHTML = `<div class="msg">FTCScout doesn't have any ${season}–${String(+season + 1).slice(2)} events for Gigabite yet.<br>It can lag behind during competitions. This page will keep checking.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${season}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
     return;
   }
   let all;
@@ -348,6 +353,18 @@ function scheduleDelay(all) {
 setInterval(() => {
   for (const el of document.querySelectorAll('[data-at]')) el.textContent = countdown(+el.dataset.at);
 }, 15000);
+
+// Which match is on the field now (the first one without a result), and how far away ours is.
+function fieldStatus(all, next) {
+  const order = all.filter(m => (m.teams || []).length).slice().sort(cmp);
+  const cur = order.findIndex(m => !m.hasBeenPlayed);
+  const mine = order.indexOf(next);
+  if (cur < 0 || mine < 0) return '';
+  const away = mine - cur;
+  const txt = away <= 0 ? `<b>Gigabite is up now!</b> 🤖`
+    : `Field is on <b>${matchLabel(order[cur])}</b> · Gigabite is ${away === 1 ? '<b>next</b>' : `<b>${away} matches</b> away`}`;
+  return `<div class="field${away <= 0 ? ' now' : ''}">${txt}</div>`;
+}
 
 // ---- Win chances ----
 // Each team's strength is its OPR (points it adds to an alliance): a blend of its
@@ -484,6 +501,7 @@ async function render(matches, code, all = matches) {
     html += `
       <div class="next">
         <div class="title"><span>${matchLabel(next)} · ${side === 'red' ? '🔴 Red' : '🔵 Blue'} alliance</span></div>
+        ${fieldStatus(all || [], next)}
         ${est ? `<div class="clock"><span class="at">Up at ${esc(clockTime(est))}</span><span class="cd" data-at="${est.getTime()}">${countdown(est.getTime())}</span>${late}</div>` : ''}
         <div class="sides">
           <div class="side ${side}"><h3>With Gigabite</h3>${teamsOn(next, side).map(teamRow).join('')}</div>
@@ -525,11 +543,21 @@ async function render(matches, code, all = matches) {
 }
 
 function showError(e) {
-  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying every minute.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
+  $('content').innerHTML = `<div class="msg err">Couldn't load match data: ${esc(e.message)}.<br>FTCScout may be down for a bit. This page will keep trying.<br><br><a style="color:#8b7bff" href="https://ftc-events.firstinspires.org/${$('season').value}/team/${TEAM}" target="_blank" rel="noopener">See Gigabite on the official FTC Events site →</a></div>`;
 }
 
-async function refresh() {
-  try { await loadMatches(); } catch (e) { showError(e); }
+let busy = false, shown = false;
+async function refresh(auto) {
+  if (busy) return;
+  busy = true;
+  try {
+    await loadMatches();
+    shown = true;
+  } catch (e) {
+    // During auto-refresh, keep what's on screen if one update fails.
+    if (auto === true && shown) $('updated').textContent = "couldn't update, retrying…";
+    else { showError(e); shown = false; }
+  } finally { busy = false; }
 }
 
 async function changeSeason() {
@@ -541,14 +569,14 @@ async function changeSeason() {
 }
 
 $('season').onchange = changeSeason;
-$('event').onchange = refresh;
-$('refresh').onclick = refresh;
+$('event').onchange = () => refresh();
+$('refresh').onclick = () => refresh();
 
 (async () => {
   fillSeasons();
   loadTeam();
   await changeSeason();
-  timer = setInterval(() => { if (!document.hidden) (events.length ? refresh() : changeSeason()); }, 60000);
+  timer = setInterval(() => { if (!document.hidden) (events.length ? refresh(true) : changeSeason()); }, 10000);
 })();
 </script>
 </body>
