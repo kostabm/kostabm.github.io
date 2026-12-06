@@ -74,7 +74,11 @@
   .side h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
   .team{display:flex;gap:10px;align-items:baseline;padding:3px 0}
   .team b{min-width:58px;font-family:Orbitron,sans-serif;font-weight:600;font-size:15px}
-  .team small{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .team small{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .rk{font-style:normal;font-family:Orbitron,sans-serif;font-size:11px;font-weight:800;color:var(--dim);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:7px;padding:2px 6px;margin-left:5px;white-space:nowrap;vertical-align:1px}
+  .team .rk{margin-left:auto;font-size:12px;padding:3px 8px}
+  .rk.top{color:var(--tie);border-color:rgba(255,210,61,.45);background:rgba(255,210,61,.1)}
+  .team.us .rk{color:var(--mint);border-color:rgba(124,245,196,.45);background:rgba(124,245,196,.1)}
   .team.us b,.team.us small{color:var(--mint)}
   .partner{position:relative;margin-top:14px;font-size:16px}
   .partner strong{color:var(--mint)}
@@ -103,6 +107,8 @@
   .match .lbl small{display:block;font-family:'Space Grotesk',sans-serif;font-weight:400;color:var(--dim);font-size:12px;margin-top:2px}
   .teams{font-size:14px;line-height:1.55}
   .teams .r{color:var(--red)}.teams .b{color:var(--blue)}
+  .teams .tm{display:inline-block;white-space:nowrap;margin-right:10px}
+  .teams .tm .rk{font-size:10px;padding:1px 5px;margin-left:4px}
   .teams .us{font-weight:700;text-decoration:underline;text-underline-offset:3px}
   .score{text-align:right;white-space:nowrap}
   .score .pts{font-family:Orbitron,sans-serif;font-size:18px;font-weight:800}
@@ -555,6 +561,8 @@ async function render(matches, code, all = matches) {
   const ranked = evTeams.filter(t => t.stats && t.stats.rank);
   const me = ranked.find(t => t.teamNumber === TEAM);
   const rank = me ? me.stats.rank : null;
+  const rankOf = new Map(ranked.map(t => [t.teamNumber, t.stats.rank]));
+  const rk = n => rankOf.has(n) ? `<em class="rk${rankOf.get(n) <= 4 ? ' top' : ''}">#${rankOf.get(n)}</em>` : '';
 
   let odds = () => null;
   const upcomingTeams = [...new Set(matches.filter(m => !m.hasBeenPlayed).flatMap(m => m.teams.map(t => t.teamNumber)))];
@@ -581,7 +589,7 @@ async function render(matches, code, all = matches) {
     const side = sideOf(next);
     const other = side === 'red' ? 'blue' : 'red';
     const partners = teamsOn(next, side).filter(n => n !== TEAM);
-    const teamRow = n => `<div class="team${n === TEAM ? ' us' : ''}"><b>${n}</b><small>${esc(nm(n))}</small></div>`;
+    const teamRow = n => `<div class="team${n === TEAM ? ' us' : ''}"><b>${n}</b><small>${esc(nm(n))}</small>${rk(n)}</div>`;
     const sched = next.scheduledStartTime ? new Date(next.scheduledStartTime) : null;
     const estMs = estimateStart(all || [], next);
     const est = estMs != null ? new Date(estMs) : null;
@@ -598,7 +606,7 @@ async function render(matches, code, all = matches) {
           <div class="side ${other}"><h3>Against</h3>${teamsOn(next, other).map(teamRow).join('')}</div>
         </div>
         <div class="partner">${partners.length
-          ? `Partnering with <strong>${partners.map(n => `${n}${nm(n) ? ' ' + esc(nm(n)) : ''}`).join(' & ')}</strong>`
+          ? `Partnering with <strong>${partners.map(n => `${n}${nm(n) ? ' ' + esc(nm(n)) : ''}${rankOf.has(n) ? ` (rank #${rankOf.get(n)})` : ''}`).join(' & ')}</strong>`
           : 'Playing solo this match'}</div>
         ${(o => o ? `
         <div class="odds">
@@ -620,7 +628,9 @@ async function render(matches, code, all = matches) {
   const row = m => {
     const side = sideOf(m);
     const r = result(m);
-    const fmtTeams = s => teamsOn(m, s).map(n => `<span class="${n === TEAM ? 'us' : ''}">${n}</span>`).join(' · ');
+    const fmtTeams = s => m.hasBeenPlayed
+      ? teamsOn(m, s).map(n => `<span class="${n === TEAM ? 'us' : ''}">${n}</span>`).join(' · ')
+      : teamsOn(m, s).map(n => `<span class="tm"><span class="${n === TEAM ? 'us' : ''}">${n}</span>${rk(n)}</span>`).join('');
     const red = pts(m.scores, 'red'), blue = pts(m.scores, 'blue');
     return `
       <div class="match glass ${r ? r.r : 'U'}">
@@ -628,7 +638,7 @@ async function render(matches, code, all = matches) {
         <div class="teams"><div class="r">${fmtTeams('red')}</div><div class="b">${fmtTeams('blue')}</div></div>
         <div class="score">${m.hasBeenPlayed && red != null
           ? `<div class="pts"><span class="r">${red}</span> – <span class="b">${blue}</span></div><span class="res ${r ? r.r : 'U'}">${r ? {W:'WIN',L:'LOSS',T:'TIE'}[r.r] : 'PLAYED'}</span>`
-          : `<span class="res U">${esc(fmtTime(m.scheduledStartTime) || 'Upcoming')}</span>${(o => o ? `<div class="pct"><b>${o.win}%</b> win chance</div>` : '')(odds(m))}`}</div>
+          : `<span class="res U">${esc(m.scheduledStartTime && !isNaN(new Date(m.scheduledStartTime)) ? clockTime(new Date(m.scheduledStartTime)) : 'Upcoming')}</span>${(o => o ? `<div class="pct"><b>${o.win}%</b> win chance</div>` : '')(odds(m))}`}</div>
       </div>`;
   };
 
