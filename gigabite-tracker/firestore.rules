@@ -11,6 +11,10 @@ service cloud.firestore {
     function userDoc(uid) { return /databases/$(db)/documents/users/$(uid); }
     function me() { return get(userDoc(request.auth.uid)).data; }
     function approved() { return signedIn() && exists(userDoc(request.auth.uid)) && me().status == 'approved'; }
+    // No swearing: the main swear words (and common endings) are refused by the database itself.
+    function clean(t) {
+      return !t.lower().matches('(?s).*\\b(f+u+c+k+[a-z]*|motherf+u+c+k+[a-z]*|s+h+i+t+(s|ty|ting|ted)?|bullshit|horseshit|b+i+t+c+h+[a-z]*|ass|asses|assholes?|dumbass|jackass|badass|smartass|bastards?|dicks?|dickhead|pussy|cunts?|sluts?|whores?|fags?|faggots?|retards?|retarded|niggers?|niggas?|piss|pissed|damn|damned|dammit|goddamn|goddammit|crap|crappy|hell|wtf|stfu|omfg)\\b.*');
+    }
     function canRoom(room) { return room == 'all' || room == 'team-' + string(me().team) || isAdmin(); }
 
     // Profile: real name + team. Visible to the person, the admin, and approved members.
@@ -21,6 +25,7 @@ service cloud.firestore {
         && request.resource.data.teamName is string && request.resource.data.teamName.size() <= 60
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
+        && clean(request.resource.data.name)
         && request.resource.data.team is int && request.resource.data.team > 0 && request.resource.data.team < 100000
         && request.resource.data.ageOk == true
         && request.resource.data.status == (isAdmin() ? 'approved' : 'pending')
@@ -57,6 +62,7 @@ service cloud.firestore {
         && request.resource.data.team == me().team
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+        && clean(request.resource.data.text)
         && request.resource.data.at == request.time
         && getAfter(userDoc(request.auth.uid)).data.lastPost == request.time;
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);

@@ -9,9 +9,23 @@ const box = $('chat');
 const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
 const cfg = EMU ? {apiKey: 'demo-key', authDomain: 'localhost', projectId: 'demo-gb', appId: 'demo'} : firebaseConfig;
 
-const BAD = ['fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'pussy', 'cunt', 'slut', 'whore', 'fag', 'faggot', 'retard', 'nigger', 'nigga', 'motherfucker', 'bullshit', 'dumbass', 'jackass', 'piss'];
-const BAD_RE = new RegExp(`\\b(${BAD.join('|')})(s|es|ed|ing|er|ers)?\\b`, 'gi');
-const clean = t => t.replace(BAD_RE, w => w[0] + '*'.repeat(w.length - 1));
+// ---------- no swearing ----------
+// Messages with these words can't be sent (the database rules block the main ones too).
+const BAD = ['fuck', 'fucks', 'fucker', 'fuckers', 'fucking', 'fucked', 'fuckin', 'fuckface', 'motherfucker', 'motherfuckers', 'motherfucking', 'shit', 'shits', 'shitty', 'shitting', 'bullshit', 'horseshit',
+  'bitch', 'bitches', 'bitching', 'bitchy', 'ass', 'asses', 'asshole', 'assholes', 'dumbass', 'jackass', 'badass', 'smartass', 'bastard', 'bastards',
+  'dick', 'dicks', 'dickhead', 'pussy', 'cunt', 'cunts', 'slut', 'sluts', 'whore', 'whores', 'fag', 'fags', 'faggot', 'retard', 'retards', 'retarded',
+  'nigger', 'niggers', 'nigga', 'niggas', 'piss', 'pissed', 'damn', 'damned', 'dammit', 'goddamn', 'goddammit', 'crap', 'crappy', 'hell', 'wtf', 'stfu', 'omfg'];
+const LEET = {'0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e', '4': 'a', '@': 'a', '$': 's', '5': 's', '7': 't', '8': 'b', '9': 'g', '+': 't'};
+const wordRe = w => w[0] + [...w.slice(1)].map(c => `[${c}*#]`).join('');   // f*ck, sh#t
+const BAD_RE = new RegExp(`\\b(${BAD.map(wordRe).join('|')})\\b`, 'i');
+const BAD_SQUASH = new RegExp(`\\b(${[...new Set(BAD.map(w => w.replace(/(.)\1+/g, '$1')).filter(w => w.length >= 3 && w !== 'ases'))].map(wordRe).join('|')})\\b`, 'i');
+function hasSwear(t) {
+  let n = String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  n = n.replace(/[0-9!|@$+]/g, c => LEET[c] || c);
+  const joined = n.replace(/\b(?:[a-z*#][\s.\-_,]+){2,}[a-z*#]\b/g, m => m.replace(/[\s.\-_,]+/g, ''));   // "f u c k" -> "fuck"
+  return [n, joined].some(x => BAD_RE.test(x) || BAD_SQUASH.test(x.replace(/([a-z])\1+/g, '$1')));   // "fuuuck" -> "fuck"
+}
+const clean = t => t.replace(new RegExp(BAD_RE.source, 'gi'), w => w[0] + '*'.repeat(w.length - 1));   // old messages, just in case
 const NAME_RE = /^[\p{L}][\p{L}'.-]*( [\p{L}][\p{L}'.-]*)+$/u;
 
 let auth, db, user = null, prof = null, profLoaded = false, view = '';
@@ -196,6 +210,7 @@ function drawChat() {
       <div class="ctop">${head}</div>
       <div class="msgs" id="msgs"><div class="cempty">Loading messages…</div></div>
       <form data-f="send" class="composer"><input name="t" maxlength="500" placeholder="${room === 'all' ? 'Message all teams…' : room === mine ? 'Message your team…' : 'Message Team ' + room.slice(5) + '…'}" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send">➤</button></form>
+      <div class="cwarn" hidden>🚫 No swearing, please. This message can't be sent.</div>
       <div class="cnote">${room === 'all' ? '🌎 Everyone approved, from every team, can read this room.' : '🔒 Only ' + (room === mine ? 'your team' : 'this team') + ' (and the admin) can read this room.'} Swipe sideways to switch rooms. Tap ⋯ to report a message.</div>
     </div><div id="adminp"></div>`);
     box.querySelector('form[data-f=send] input').value = drafts[room] || '';
@@ -269,6 +284,11 @@ function renderMsgs(force) {
 async function send(input) {
   const text = input.value.trim().replace(/\s+/g, ' ');
   if (!text) return;
+  if (hasSwear(text)) {
+    input.classList.add('bad'); input.focus();
+    toast('🚫 <b>Please keep it clean.</b> Swearing isn\'t allowed in the chat. Change the message and try again.');
+    return;
+  }
   input.value = '';
   try {
     const b = F.writeBatch(db);
@@ -350,6 +370,7 @@ box.addEventListener('submit', async e => {
   if (kind === 'profile') {
     const name = f.name.value.trim().replace(/\s+/g, ' ');
     if (!NAME_RE.test(name) || name.length < 3 || name.length > 40) return err('Please enter your first and last name.');
+    if (hasSwear(name)) return err('Please use your real name.');
     if (!f.team.value) return err('Search for your team and tap it to pick it.');
     if (!f.age.checked) return err('You need to be 13 or older to use the chat. Ask your coach about other ways to connect.');
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
@@ -404,7 +425,15 @@ box.addEventListener('change', e => {
   const s = e.target.closest('[data-a=anyroom]');
   if (s && /^\d{1,6}$/.test(s.value.trim())) { const r = teamRoom(+s.value.trim()); room = r; ensureRooms(); room = ''; switchRoom(r); }
 });
-box.addEventListener('input', e => { if (e.target.name === 'tq') teamSearch(e.target.value); });
+box.addEventListener('input', e => {
+  if (e.target.name === 'tq') teamSearch(e.target.value);
+  if (e.target.name === 't') {   // warn while typing
+    const bad = hasSwear(e.target.value);
+    e.target.classList.toggle('bad', bad);
+    const n = box.querySelector('.cwarn');
+    if (n) n.hidden = !bad;
+  }
+});
 
 // swipe sideways on the messages to flip between "My team" and "All teams"
 let touch = null;
