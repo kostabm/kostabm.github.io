@@ -129,7 +129,14 @@
 
   .msg{text-align:center;color:var(--dim);padding:28px;border:1px dashed var(--line);border-radius:18px;background:var(--card)}
   .err{color:#ffb4bd}
-  footer{margin-top:40px;color:#5d6288;font-size:13px;text-align:center}
+  .site{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:14px;font-weight:500;color:var(--txt);text-decoration:none;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
+  .site span{color:var(--mint)}
+  .site:hover{border-color:rgba(124,245,196,.55);box-shadow:0 0 18px rgba(124,245,196,.2)}
+  .contact{margin-top:36px;border-radius:18px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:6px}
+  .contact b{font-size:16px}
+  .contact span{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+  .contact a{color:var(--mint);font-weight:700;text-decoration:none;border-bottom:1px dashed rgba(124,245,196,.5)}
+  footer{margin-top:24px;color:#5d6288;font-size:13px;text-align:center}
   footer a{color:var(--violet)}
 
   /* entrance animation on first load only */
@@ -155,7 +162,8 @@
     <div class="badge"><span class="hex"></span>FTC 20681</div>
     <h1><span id="teamName">Gigabite</span></h1>
     <div class="loc" id="teamLoc"></div>
-    <div class="live" id="live"><i></i>LIVE</div>
+    <a class="site" href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">🌐 gigabiterobotics.com <span>↗</span></a>
+    <div><div class="live" id="live"><i></i>LIVE</div></div>
   </header>
 
   <div class="bar">
@@ -166,11 +174,21 @@
 
   <div id="content"><div class="msg">Loading matches…</div></div>
 
-  <footer>Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every 10 seconds · <span id="updated"></span></footer>
+  <div class="contact glass">
+    <b>💡 Have an idea to make this better?</b>
+    <span>Email any suggestions or improvements to <a id="mail" href="#">this address</a></span>
+  </div>
+  <footer><a href="https://www.gigabiterobotics.com" target="_blank" rel="noopener">Gigabite Robotics</a> · Data from <span id="src"><a href="https://ftcscout.org/teams/20681" target="_blank" rel="noopener">FTCScout</a></span> · refreshes every 10 seconds · <span id="updated"></span></footer>
 </div>
 
 <script>
 const TEAM = 20681;
+(() => {
+  const a = ['bojsenmollerkosta7', 'gmail.com'].join('@');
+  const el = document.getElementById('mail');
+  el.textContent = a;
+  el.href = 'mailto:' + a + '?subject=' + encodeURIComponent('Gigabite tracker suggestion');
+})();
 const API = 'https://api.ftcscout.org/rest/v1';
 const LEVEL = {Quals:0, Semis:1, DoubleElim:1, Finals:2};
 const names = new Map();
