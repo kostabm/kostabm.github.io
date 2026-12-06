@@ -416,6 +416,10 @@ function paintHeader() {
 }
 paintHeader();
 
+const SOUTH = /^(las vegas|north las vegas|henderson|boulder city|pahrump|laughlin|mesquite|panaca|alamo|caliente|overton|logandale|moapa|indian springs|tonopah|beatty|saint george|st\.? george|hurricane|cedar city)$/i;
+const NORTH = /^(reno|sparks|carson city|minden|gardnerville|fallon|fernley|dayton|yerington|elko|spring creek|carlin|winnemucca|lovelock|ely|west wendover|wells|battle mountain|incline village|virginia city.*|stateline|zephyr cove|south lake tahoe|truckee|soda springs|mammoth lakes|silver springs|hawthorne|eureka|austin)$/i;
+const region = c => SOUTH.test((c || '').trim()) ? 'Southern Nevada' : NORTH.test((c || '').trim()) ? 'Northern Nevada' : 'Other';
+
 // Team menu: Nevada teams only (plus Gigabite, which competes in Nevada).
 async function fillTeams() {
   const sel = $('team');
@@ -423,14 +427,22 @@ async function fillTeams() {
   if (sel.value !== String(TEAM)) { const o = new Option(`${TEAM} · ${TNAME}`, TEAM); sel.add(o); sel.value = String(TEAM); }
   try {
     const list = await get('/teams/search?region=USNV&limit=500');
-    const map = new Map(list.map(t => [t.number, t.name || '']));
-    map.set(HOME, 'Gigabite');
-    if (!map.has(TEAM)) map.set(TEAM, TNAME);
+    const map = new Map(list.map(t => [t.number, t]));
+    map.set(HOME, {number: HOME, name: 'Gigabite', city: 'South Lake Tahoe'});
+    if (!map.has(TEAM)) map.set(TEAM, {number: TEAM, name: TNAME});
+    const groups = {'Northern Nevada': [], 'Southern Nevada': [], 'Other': []};
+    for (const [n, t] of map) groups[region(t.city)].push([n, t.name || '']);
     sel.innerHTML = '';
-    [...map].sort((a, b) => a[0] - b[0]).forEach(([n, name]) => {
-      sel.add(new Option(`${n} · ${name}${n === HOME ? ' ⭐' : ''}`, n));
-      if (n !== HOME && name) names.set(n, Promise.resolve(name));
-    });
+    for (const [label, rows] of Object.entries(groups)) {
+      if (!rows.length) continue;
+      const g = document.createElement('optgroup');
+      g.label = label;
+      rows.sort((a, b) => a[0] - b[0]).forEach(([n, name]) => {
+        g.appendChild(new Option(`${n} · ${name}${n === HOME ? ' ⭐' : ''}`, n));
+        if (n !== HOME && name) names.set(n, Promise.resolve(name));
+      });
+      sel.appendChild(g);
+    }
     sel.value = String(TEAM);
   } catch {}
 }
