@@ -11,13 +11,14 @@ service cloud.firestore {
     function userDoc(uid) { return /databases/$(db)/documents/users/$(uid); }
     function me() { return get(userDoc(request.auth.uid)).data; }
     function approved() { return signedIn() && exists(userDoc(request.auth.uid)) && me().status == 'approved'; }
-    function canRoom(room) { return room == 'nevada' || room == 'team-' + string(me().team) || isAdmin(); }
+    function canRoom(room) { return room == 'all' || room == 'team-' + string(me().team) || isAdmin(); }
 
     // Profile: real name + team. Visible to the person, the admin, and approved members.
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || approved();
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'team', 'status', 'createdAt', 'lastPost', 'ageOk'])
+        && request.resource.data.keys().hasOnly(['name', 'team', 'teamName', 'status', 'createdAt', 'lastPost', 'ageOk'])
+        && request.resource.data.teamName is string && request.resource.data.teamName.size() <= 60
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
         && request.resource.data.team is int && request.resource.data.team > 0 && request.resource.data.team < 100000
@@ -31,7 +32,7 @@ service cloud.firestore {
           && request.resource.data.lastPost == request.time
           && resource.data.lastPost < request.time - duration.value(2, 's'))
         || (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'name'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name'])
           && request.resource.data.status in ['pending', 'approved', 'banned']);
       allow delete: if isAdmin();
     }
@@ -45,11 +46,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Chat rooms: "nevada" for everyone approved, "team-<number>" for that team only.
+    // Chat rooms: "all" for everyone approved, "team-<number>" for that team only.
     match /rooms/{room}/messages/{mid} {
       allow read: if approved() && canRoom(room);
       allow create: if approved() && canRoom(room)
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'text', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'teamName', 'text', 'at'])
+        && request.resource.data.teamName == me().teamName
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.name == me().name
         && request.resource.data.team == me().team

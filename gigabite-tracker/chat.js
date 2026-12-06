@@ -1,4 +1,4 @@
-// Team chat for the tracker: Firebase sign-in, admin-approved accounts, a Nevada room and one room per team.
+// Team chat for the tracker: Firebase sign-in, admin-approved accounts, a room for all teams and one private room per team.
 import * as F from './fb.js';
 import { firebaseConfig, ADMIN_EMAIL } from './firebase-config.js';
 
@@ -15,13 +15,13 @@ const clean = t => t.replace(BAD_RE, w => w[0] + '*'.repeat(w.length - 1));
 const NAME_RE = /^[\p{L}][\p{L}'.-]*( [\p{L}][\p{L}'.-]*)+$/u;
 
 let auth, db, user = null, prof = null, profLoaded = false, view = '';
-let room = 'nevada', msgs = [], unsubMsgs = null, unsubProf = null, firstBatch = true;
+let room = 'all', msgs = [], unsubMsgs = null, unsubProf = null, firstBatch = true;
 let adminOpen = false, unsubAdmin = [], pending = [], members = [], reports = [], emails = new Map();
 let menuFor = null;
 
 const isAdmin = () => !!user && user.email === ADMIN_EMAIL && user.emailVerified;
 const teamRoom = t => 'team-' + t;
-const roomLabel = r => r === 'nevada' ? '🌎 Nevada' : '🤖 Team ' + r.slice(5);
+const roomLabel = r => r === 'all' ? '🌎 All teams' : '🤖 Team ' + r.slice(5);
 const toast = (h) => window.toast ? window.toast(h) : alert(h.replace(/<[^>]+>/g, ''));
 const visible = () => !box.hidden && !document.hidden;
 function navDot(on) { const b = document.querySelector('#nav [data-page=chat]'); if (b) b.classList.toggle('dot', on); }
@@ -87,7 +87,7 @@ function draw() {
 function drawSignIn() {
   if (view === 'signin') return;
   setView('signin', `<h2>💬 Team chat</h2><div class="cauth glass">
-    <h3>Chat with FTC teams across Nevada</h3>
+    <h3>Chat with FTC teams everywhere</h3>
     <p>Sign in, then add your real name and team. Every new account is checked by the admin before it can chat.</p>
     <button data-a="google" class="gbtn"><span>G</span> Continue with Google</button>
     <div class="or"><span>or use email</span></div>
@@ -102,26 +102,63 @@ function drawSignIn() {
 
 function drawProfile() {
   if (view === 'profile') return;
-  const opts = typeof window.teamOptions === 'function' ? window.teamOptions(window.TEAM_NOW || 20681) : '<option value="20681">20681 · Gigabite</option>';
   setView('profile', `<h2>💬 Team chat</h2><div class="cauth glass">
     <h3>Set up your chat profile</h3>
     <form data-f="profile">
       <label>Your real name<input name="name" placeholder="First and last name" maxlength="40" required autocomplete="name"></label>
-      <label>Your team<select name="team">${opts}</select></label>
+      <label>Your team<input name="tq" placeholder="Search your team number or name" autocomplete="off" inputmode="search"></label>
+      <input type="hidden" name="team"><input type="hidden" name="teamName">
+      <div class="tsel"></div><div class="tres"></div>
       <label class="chk"><input type="checkbox" name="age" required> I'm 13 or older</label>
       <small>Your name and team are shown to other approved members. Your email is only seen by the admin.</small>
       <button type="submit" class="pri">Request access</button>
     </form>
     <div class="cerr" role="alert"></div>
     <button data-a="out" class="link">Sign out</button></div>`);
+  // start with the team being viewed in the tracker; the person can search for another
+  const n = window.TEAM_NOW || 20681;
+  fetch(`${FTCSCOUT}/teams/${n}`).then(r => r.ok ? r.json() : null).then(t => { if (t && !box.querySelector('input[name=team]').value) pickTeam(t); }).catch(() => {});
+}
+
+// ---------- team search (every FTC team in the world, via FTCScout) ----------
+const FTCSCOUT = 'https://api.ftcscout.org/rest/v1';
+const place = t => [t.city, t.state, t.country].filter(Boolean).join(', ');
+function pickTeam(t) {
+  const f = box.querySelector('form[data-f=profile]');
+  if (!f) return;
+  f.team.value = t.number; f.teamName.value = (t.name || '').slice(0, 60);
+  box.querySelector('.tsel').innerHTML = `<div class="tchip">✓ <b>${t.number}</b> ${esc(t.name || '')}<small>${esc(place(t))}</small></div>`;
+  box.querySelector('.tres').innerHTML = '';
+  f.tq.value = '';
+}
+let searchT, searchN = 0;
+function teamSearch(q) {
+  clearTimeout(searchT);
+  const res = box.querySelector('.tres');
+  q = q.trim();
+  if (q.length < (/^\d+$/.test(q) ? 1 : 2)) { res.innerHTML = ''; return; }
+  res.innerHTML = '<div class="tnote">Searching…</div>';
+  searchT = setTimeout(async () => {
+    const id = ++searchN;
+    try {
+      const r = await fetch(`${FTCSCOUT}/teams/search?searchText=${encodeURIComponent(q)}&limit=25`);
+      const list = r.ok ? await r.json() : [];
+      if (id !== searchN) return;
+      const ql = q.toLowerCase(), num = /^\d+$/.test(q) ? +q : null;
+      const score = t => num != null ? (t.number === num ? 0 : String(t.number).startsWith(q) ? 1 : 3) : ((t.name || '').toLowerCase() === ql ? 0 : (t.name || '').toLowerCase().startsWith(ql) ? 1 : 2);
+      const top = list.filter(t => t.number < 100000).sort((a, b) => score(a) - score(b) || a.number - b.number).slice(0, 8);
+      res.innerHTML = top.length ? top.map(t => `<button type="button" class="topt" data-pick='${esc(JSON.stringify({number: t.number, name: t.name, city: t.city, state: t.state, country: t.country}))}'><b>${t.number}</b> ${esc(t.name || '')}<small>${esc(place(t))}</small></button>`).join('')
+        : '<div class="tnote">No teams found. Try the team number.</div>';
+    } catch { if (id === searchN) res.innerHTML = '<div class="tnote">Couldn\'t search right now. Try again in a moment.</div>'; }
+  }, 350);
 }
 
 function drawChat() {
-  const rooms = ['nevada', teamRoom(prof.team)];
+  const rooms = ['all', teamRoom(prof.team)];
   if (!rooms.includes(room)) rooms.push(room);   // the admin can open any team's room
   const head = `<div class="crooms">${rooms.map(r => `<button data-room="${r}" class="${r === room ? 'on' : ''}">${roomLabel(r)}</button>`).join('')}
-      ${isAdmin() ? `<select data-a="anyroom" aria-label="Open any team room"><option value="">Other team room…</option>${(typeof window.teamOptions === 'function' ? window.teamOptions(0) : '')}</select>` : ''}</div>
-    <div class="cme"><span>${esc(prof.name)} · ${prof.team}</span>
+      ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">` : ''}</div>
+    <div class="cme"><span>${esc(prof.name)} · ${prof.team}${prof.teamName ? ' ' + esc(prof.teamName) : ''}</span>
       ${isAdmin() ? `<button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
       <button data-a="out" class="link">Sign out</button></div>`;
   if (view !== 'chat:' + room) {
@@ -129,7 +166,7 @@ function drawChat() {
       <div class="ctop">${head}</div>
       <div class="msgs" id="msgs"><div class="cempty">Loading messages…</div></div>
       <form data-f="send" class="composer"><input name="t" maxlength="500" placeholder="Message ${esc(roomLabel(room).replace(/^\S+ /, ''))}…" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="Send">➤</button></form>
-      <div class="cnote">Be kind. Tap ⋯ on a message to report it. ${room === 'nevada' ? 'Everyone approved can read this room.' : 'Only this team (and the admin) can read this room.'}</div>
+      <div class="cnote">Be kind. Tap ⋯ on a message to report it. ${room === 'all' ? 'Everyone approved, from every team, can read this room.' : 'Only this team (and the admin) can read this room.'}</div>
     </div><div id="adminp"></div>`);
     renderMsgs(true);
     if (visible()) shown();
@@ -177,7 +214,7 @@ function renderMsgs(force) {
     lastUid = m.uid; lastDay = day;
     const menu = menuFor === m.id ? `<div class="mmenu">${!mine ? '<button data-act="report">🚩 Report</button>' : ''}${mine || isAdmin() ? '<button data-act="del">🗑️ Delete</button>' : ''}<button data-act="close">Cancel</button></div>` : '';
     return `${sep}<div class="m${mine ? ' mine' : ''}${cont ? ' cont' : ''}" data-id="${esc(m.id)}">
-      ${cont ? '' : `<div class="mh"><b>${esc(m.name)}</b><span class="tb">${esc(m.team)}</span>${isAdmin() && emails.has(m.uid) ? `<small>${esc(emails.get(m.uid))}</small>` : ''}</div>`}
+      ${cont ? '' : `<div class="mh"><b>${esc(m.name)}</b><span class="tb" title="${esc(m.teamName || '')}">${esc(m.team)}${m.teamName ? ' · ' + esc(m.teamName) : ''}</span>${isAdmin() && emails.has(m.uid) ? `<small>${esc(emails.get(m.uid))}</small>` : ''}</div>`}
       <div class="mb"><span class="mt">${esc(clean(m.text || ''))}</span><time>${when(m)}</time><button class="mm" data-menu="${esc(m.id)}" aria-label="Message options">⋯</button></div>${menu}</div>`;
   }).join('');
   scrollDown(force);
@@ -189,7 +226,7 @@ async function send(input) {
   input.value = '';
   try {
     const b = F.writeBatch(db);
-    b.set(F.doc(F.collection(db, 'rooms', room, 'messages')), {uid: user.uid, name: prof.name, team: prof.team, text: text.slice(0, 500), at: F.serverTimestamp()});
+    b.set(F.doc(F.collection(db, 'rooms', room, 'messages')), {uid: user.uid, name: prof.name, team: prof.team, teamName: prof.teamName || '', text: text.slice(0, 500), at: F.serverTimestamp()});
     b.update(F.doc(db, 'users', user.uid), {lastPost: F.serverTimestamp()});
     await b.commit();
     scrollDown(true);
@@ -221,7 +258,7 @@ function drawAdmin() {
   const p = $('adminp');
   if (!p) return;
   if (!isAdmin() || !adminOpen) { p.innerHTML = ''; return; }
-  const who = u => `<b>${esc(u.name)}</b> <span class="tb">${u.team}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
+  const who = u => `<b>${esc(u.name)}</b> <span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
   p.innerHTML = `<div class="admin glass">
     <h3>🛡️ Waiting for approval (${pending.length})</h3>
     ${pending.map(u => `<div class="arow"><div>${who(u)}</div><div class="abtn"><button data-adm="approve" data-uid="${u.uid}" class="pri">Approve</button><button data-adm="reject" data-uid="${u.uid}">Reject</button><button data-adm="ban" data-uid="${u.uid}">Block</button></div></div>`).join('') || '<div class="anone">Nobody waiting.</div>'}
@@ -268,11 +305,12 @@ box.addEventListener('submit', async e => {
   if (kind === 'profile') {
     const name = f.name.value.trim().replace(/\s+/g, ' ');
     if (!NAME_RE.test(name) || name.length < 3 || name.length > 40) return err('Please enter your first and last name.');
+    if (!f.team.value) return err('Search for your team and tap it to pick it.');
     if (!f.age.checked) return err('You need to be 13 or older to use the chat. Ask your coach about other ways to connect.');
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     try {
       const b = F.writeBatch(db);
-      b.set(F.doc(db, 'users', user.uid), {name, team: +f.team.value, status: isAdmin() ? 'approved' : 'pending', createdAt: F.serverTimestamp(), lastPost: F.serverTimestamp(), ageOk: true});
+      b.set(F.doc(db, 'users', user.uid), {name, team: +f.team.value, teamName: f.teamName.value, status: isAdmin() ? 'approved' : 'pending', createdAt: F.serverTimestamp(), lastPost: F.serverTimestamp(), ageOk: true});
       b.set(F.doc(db, 'private', user.uid), {email: user.email});
       await b.commit();
     } catch (x) { err('Couldn\'t save: ' + x.message); btn.disabled = false; }
@@ -312,10 +350,13 @@ box.addEventListener('click', async e => {
     renderMsgs();
     return;
   }
+  const pk = e.target.closest('[data-pick]');
+  if (pk) { pickTeam(JSON.parse(pk.dataset.pick)); return; }
   const adm = e.target.closest('[data-adm]');
   if (adm) adminAct(adm);
 });
 box.addEventListener('change', e => {
   const s = e.target.closest('[data-a=anyroom]');
-  if (s && s.value) { room = teamRoom(s.value); menuFor = null; msgs = []; listen(); drawChat(); }
+  if (s && /^\d{1,6}$/.test(s.value.trim())) { room = teamRoom(+s.value.trim()); menuFor = null; msgs = []; listen(); drawChat(); }
 });
+box.addEventListener('input', e => { if (e.target.name === 'tq') teamSearch(e.target.value); });
