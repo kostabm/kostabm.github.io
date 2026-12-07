@@ -109,6 +109,7 @@ function setView(name, html) { view = name; box.innerHTML = html; }
 function draw() {
   if (!user) return drawSignIn();
   if (!profLoaded) return setView('loading', `<h2>💬 Team chat</h2><div class="msg">Loading…</div>`);
+  if (!prof && needsVerify()) return drawVerify();
   if (!prof) return drawProfile();
   if (prof.status === 'pending') return setView('pending', `<h2>💬 Team chat</h2><div class="cauth glass">
       <div class="big">⏳</div><h3>Waiting for approval</h3>
@@ -118,6 +119,18 @@ function draw() {
       <div class="big">🚫</div><h3>This account can't use the chat</h3><p>If you think this is a mistake, email the address at the bottom of the page.</p>
       <button data-a="out" class="link">Sign out</button></div>`);
   drawChat();
+}
+
+// Email sign-ups confirm their address first (this is also what lets the admin use email + password).
+const needsVerify = () => !!user && !user.emailVerified && user.providerData.some(p => p.providerId === 'password');
+function drawVerify() {
+  if (view === 'verify') return;
+  setView('verify', `<h2>💬 Team chat</h2><div class="cauth glass">
+    <div class="big">📧</div><h3>Check your email</h3>
+    <p>We sent a link to <b>${esc(user.email)}</b>. Open it to confirm it's your address, then come back and tap the button below. (Check your spam folder too.)</p>
+    <button data-a="verified" class="pri">I clicked the link</button>
+    <div class="two"><button data-a="resend">Send the email again</button><button data-a="out">Sign out</button></div>
+    <div class="cerr" role="alert"></div></div>`);
 }
 
 function drawSignIn() {
@@ -234,7 +247,7 @@ function ensureRooms() {
   for (const r of want) if (!subs.has(r)) listenRoom(r);
   for (const r of [...subs.keys()]) if (!want.includes(r)) { subs.get(r).unsub(); subs.delete(r); }
 }
-function listenRoom(r) {
+function listenRoom(r, tries = 0) {
   const st = {msgs: [], first: true, loaded: false, unsub: null};
   subs.set(r, st);
   if (!localStorage.getItem(seenKey(r))) markSeen(r);   // first visit: only count messages from now on as unread
@@ -245,7 +258,13 @@ function listenRoom(r) {
     st.first = false; st.loaded = true;
     if (r === room) { if (visible()) markSeen(r); renderMsgs(had === 0); }
     badges();
-  }, err => { console.warn(err); if (r === room) { const m = $('msgs'); if (m) m.innerHTML = `<div class="cempty">Couldn't load messages (${esc(err.code || err.message)}).</div>`; } });
+  }, err => {
+    // A brand-new account can be a moment ahead of the database: try again a few times before showing an error.
+    if (err.code === 'permission-denied' && tries < 4 && subs.get(r) === st) {
+      subs.delete(r);
+      return setTimeout(() => { if (prof && prof.status === 'approved' && !subs.has(r)) listenRoom(r, tries + 1); }, 1200 * (tries + 1));
+    }
+    console.warn(err); if (r === room) { const m = $('msgs'); if (m) m.innerHTML = `<div class="cempty">Couldn't load messages (${esc(err.code || err.message)}).</div>`; } });
 }
 function stopMsgs() { subs.forEach(st => st.unsub && st.unsub()); subs.clear(); }
 
@@ -363,7 +382,10 @@ box.addEventListener('submit', async e => {
     const mode = e.submitter && e.submitter.value;
     err('');
     try {
-      if (mode === 'up') await F.createUserWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);
+      if (mode === 'up') {
+        const c = await F.createUserWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);
+        await F.sendEmailVerification(c.user).catch(() => {});
+      }
       else await F.signInWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);
     } catch (x) { err(nice(x)); }
   }
@@ -393,6 +415,17 @@ box.addEventListener('click', async e => {
       const em = box.querySelector('input[name=email]').value.trim();
       if (!em) return err('Type your email above first, then tap "Forgot password?".');
       try { await F.sendPasswordResetEmail(auth, em); err('Check your email for a link to reset your password.'); } catch (x) { err(nice(x)); }
+    } else if (act === 'verified') {
+      err('');
+      try {
+        await F.reload(auth.currentUser);
+        user = auth.currentUser;
+        if (!user.emailVerified) return err('Not confirmed yet. Open the link in the email first, then tap the button again.');
+        await user.getIdToken(true);
+        view = ''; draw();
+      } catch (x) { err(nice(x)); }
+    } else if (act === 'resend') {
+      try { await F.sendEmailVerification(auth.currentUser); err('Sent! Check your inbox (and spam).'); } catch (x) { err(nice(x)); }
     } else if (act === 'out') { adminOpen = false; await F.signOut(auth); }
     else if (act === 'admin') { adminOpen = !adminOpen; drawAdmin(); if (adminOpen) $('adminp').scrollIntoView({behavior: 'smooth', block: 'start'}); }
     return;
