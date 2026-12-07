@@ -177,8 +177,8 @@ function drawProfile() {
       <div class="tsel"></div><div class="tres"></div>
       <label class="chk"><input type="checkbox" name="age" required> I'm 13 or older</label>
       <fieldset class="roles"><legend>I am…</legend>
-        <label class="chk"><input type="radio" name="role" value="team"${localStorage.getItem('gb-parent') === '1' ? '' : ' checked'}> 🤖 On the team (student, coach or mentor)</label>
-        <label class="chk"><input type="radio" name="role" value="parent"${localStorage.getItem('gb-parent') === '1' ? ' checked' : ''}> 👪 A parent or guardian of someone on the team</label>
+        <label class="chk"><input type="radio" name="role" value="team" required> 🤖 On the team (student, coach or mentor)</label>
+        <label class="chk"><input type="radio" name="role" value="parent"> 👪 A parent or guardian of someone on the team</label>
         <label class="chk"><input type="radio" name="role" value="guest"> 👋 A guest or fan (pick the team you're cheering for)</label>
       </fieldset>
       <small>Your name and team are shown to other approved members. Your email is only seen by the admin.</small>
@@ -414,6 +414,7 @@ box.addEventListener('submit', async e => {
     if (!NAME_RE.test(name) || name.length < 3 || name.length > 40) return err('Please enter your first and last name.');
     if (hasSwear(name)) return err('Please use your real name.');
     if (!f.team.value) return err('Search for your team and tap it to pick it.');
+    if (!f.querySelector('input[name=role]:checked')) return err('Pick whether you\'re on the team, a parent, or a guest.');
     if (!f.age.checked) return err('You need to be 13 or older to use the chat. Ask your coach about other ways to connect.');
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     try {

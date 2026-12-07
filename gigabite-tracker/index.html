@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Match Tracker">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-07.8">
+<meta name="gb-version" content="2026-12-07.9">
 <title>FTC Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -418,7 +418,7 @@
   .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 14px;max-width:640px}
   .bar select{width:100%;min-width:0}
   #team{grid-column:1/-1;max-width:none;font-weight:700}
-  .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .ib{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;border-radius:14px}
   .ib i{font-style:normal;font-size:18px;line-height:1.1;display:inline-block}
   .ib small{font-size:11.5px;color:var(--dim);white-space:nowrap}
@@ -554,7 +554,6 @@
   @media (max-width:560px){ .brand{padding:6px 10px;margin-bottom:8px;font-size:11.5px} .brand b{font-size:12px} }
 
   /* ---------- Parent mode ---------- */
-  #parent.on{border-color:rgba(124,245,196,.5);background:rgba(124,245,196,.1)}
   #parentbox:empty{display:none}
   .pday{padding:18px 18px 14px;border-radius:20px;margin:0 0 14px}
   .pday h3{margin:0 0 2px;font-size:19px}
@@ -611,7 +610,6 @@
       <button id="alerts" class="ib"><i>🔕</i><small>Alerts off</small></button>
       <button id="fav" class="ib"><i>☆</i><small>Favorite</small></button>
       <button id="theme" class="ib" aria-label="Switch light or dark mode"><i>☀️</i><small>Light</small></button>
-      <button id="parent" class="ib" aria-pressed="false" title="Parent &amp; guest mode: event-day info and plain-English explainers"><i>👪</i><small>Guests</small></button>
     </div>
   </div>
 
@@ -623,10 +621,10 @@
     <button data-page="chat"><i>💬</i><small>Chat</small></button>
   </nav>
 
-  <div id="parentbox"></div>
   <div id="countdown"></div>
   <div id="favs"></div>
   <div id="content"><div class="msg">Loading matches…</div></div>
+  <div id="parentbox"></div>
   <div id="seasonbox"></div>
   <div id="awards"></div>
   <div id="nvhub"></div>
@@ -2160,15 +2158,8 @@ function tickCountdown() {
 setInterval(tickCountdown, 1000);
 </script>
 <script>
-// ===================== Parent & guest mode =====================
-// Event-day info (where, when, our matches) and plain-English explainers for parents and families.
-const parentOn = () => localStorage.getItem('gb-parent') === '1';
-function paintParentBtn() {
-  const on = parentOn();
-  $('parent').classList.toggle('on', on);
-  $('parent').setAttribute('aria-pressed', on);
-  $('parent').innerHTML = `<i>👪</i><small>${on ? 'Guests ✓' : 'Guests'}</small>`;
-}
+// ===================== Event info & explainer =====================
+// Event-day info (where, when, the team's matches) and plain-English explainers, for everyone.
 const evInfo = new Map();
 function eventInfo(code) {
   const key = $('season').value + '/' + code;
@@ -2179,10 +2170,9 @@ let parentLast = null;
 async function drawParent(matches, code, all) {
   if (matches) parentLast = {matches, code, all};
   const box = $('parentbox');
-  if (!parentOn() || !parentLast) { box.innerHTML = ''; return; }
+  if (!parentLast) { box.innerHTML = ''; return; }
   ({matches, code, all} = parentLast);
   const e = await eventInfo(code);
-  if (!parentOn()) return;
   const ev = events.find(x => x.code === code) || {};
   const name = (e && e.name) || ev.name || code;
   const days = e && e.start ? (e.end && e.end !== e.start ? `${fmtDate(e.start)} – ${fmtDate(e.end)}` : new Date(e.start + 'T12:00:00').toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'})) : '';
@@ -2242,18 +2232,10 @@ async function drawParent(matches, code, all) {
         <li>Bring water and snacks; events often run all day.</li></ul></details>
     </div>`;
 }
-$('parent').onclick = () => {
-  const on = !parentOn();
-  localStorage.setItem('gb-parent', on ? '1' : '0');
-  paintParentBtn();
-  drawParent();
-  if (on) { if (typeof showPage === 'function') showPage('live'); setTimeout(() => $('parentbox').scrollIntoView({behavior: 'smooth', block: 'start'}), 80); }
-};
-paintParentBtn();
 </script>
 <script>
 // ===================== Section tabs =====================
-const PAGES = {live: ['parentbox', 'countdown', 'content'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs'], chat: ['chat']};
+const PAGES = {live: ['countdown', 'content', 'parentbox'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs'], chat: ['chat']};
 window.TEAM_NOW = TEAM;
 let chatMod = null;
 function loadChat() {
