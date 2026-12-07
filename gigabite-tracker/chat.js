@@ -36,7 +36,7 @@ const msgsOf = r => (subs.get(r) || {}).msgs || [];
 let adminOpen = false, unsubAdmin = [], pending = [], members = [], reports = [], emails = new Map();
 let menuFor = null;
 
-const isAdmin = () => !!user && user.email === ADMIN_EMAIL && user.emailVerified;
+const isAdmin = () => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL && user.emailVerified;
 const teamRoom = t => 'team-' + t;
 const roomLabel = r => r === 'all' ? '🌎 All teams' : '🤖 Team ' + r.slice(5);
 const toast = (h) => window.toast ? window.toast(h) : alert(h.replace(/<[^>]+>/g, ''));
@@ -85,6 +85,9 @@ export function start() {
     unsubProf = F.onSnapshot(F.doc(db, 'users', u.uid), s => {
       const was = prof && prof.status;
       prof = s.exists() ? s.data() : null; profLoaded = true;
+      if (prof && prof.status === 'pending' && isAdmin()) {
+        F.updateDoc(F.doc(db, 'users', u.uid), {status: 'approved'}).catch(e => console.warn(e));
+      }
       if (prof && prof.status === 'approved') {
         ensureRooms();
         if (isAdmin() && !unsubAdmin.length) startAdmin();
@@ -111,6 +114,7 @@ function draw() {
   if (!profLoaded) return setView('loading', `<h2>💬 Team chat</h2><div class="msg">Loading…</div>`);
   if (!prof && needsVerify()) return drawVerify();
   if (!prof) return drawProfile();
+  if (prof.status === 'pending' && needsVerify()) return drawVerify();
   if (prof.status === 'pending') return setView('pending', `<h2>💬 Team chat</h2><div class="cauth glass">
       <div class="big">⏳</div><h3>Waiting for approval</h3>
       <p>Thanks, <b>${esc(prof.name)}</b> (Team ${prof.team})! The admin checks every new account before it can chat. This page updates by itself once you're approved.</p>
@@ -123,8 +127,13 @@ function draw() {
 
 // Email sign-ups confirm their address first (this is also what lets the admin use email + password).
 const needsVerify = () => !!user && !user.emailVerified && user.providerData.some(p => p.providerId === 'password');
+let verifySentFor = null;
 function drawVerify() {
   if (view === 'verify') return;
+  if (verifySentFor !== user.uid && !sessionStorage.getItem('gb-vsent-' + user.uid)) {
+    verifySentFor = user.uid; sessionStorage.setItem('gb-vsent-' + user.uid, '1');
+    F.sendEmailVerification(user).catch(() => {});
+  }
   setView('verify', `<h2>💬 Team chat</h2><div class="cauth glass">
     <div class="big">📧</div><h3>Check your email</h3>
     <p>We sent a link to <b>${esc(user.email)}</b>. Open it to confirm it's your address, then come back and tap the button below. (Check your spam folder too.)</p>
@@ -383,8 +392,7 @@ box.addEventListener('submit', async e => {
     err('');
     try {
       if (mode === 'up') {
-        const c = await F.createUserWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);
-        await F.sendEmailVerification(c.user).catch(() => {});
+        await F.createUserWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);   // the confirm screen sends the email
       }
       else await F.signInWithEmailAndPassword(auth, f.email.value.trim(), f.pw.value);
     } catch (x) { err(nice(x)); }
@@ -422,6 +430,7 @@ box.addEventListener('click', async e => {
         user = auth.currentUser;
         if (!user.emailVerified) return err('Not confirmed yet. Open the link in the email first, then tap the button again.');
         await user.getIdToken(true);
+        if (prof && prof.status === 'pending' && isAdmin()) await F.updateDoc(F.doc(db, 'users', user.uid), {status: 'approved'});
         view = ''; draw();
       } catch (x) { err(nice(x)); }
     } else if (act === 'resend') {
