@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Match Tracker">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-07.5">
+<meta name="gb-version" content="2026-12-07.6">
 <title>FTC Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -418,7 +418,7 @@
   .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 14px;max-width:640px}
   .bar select{width:100%;min-width:0}
   #team{grid-column:1/-1;max-width:none;font-weight:700}
-  .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .acts{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .ib{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 7px;border-radius:14px}
   .ib i{font-style:normal;font-size:18px;line-height:1.1;display:inline-block}
   .ib small{font-size:11.5px;color:var(--dim);white-space:nowrap}
@@ -552,6 +552,38 @@
   .brand a:hover{color:var(--txt)}
   .brand img{border-radius:4px}
   @media (max-width:560px){ .brand{padding:6px 10px;margin-bottom:8px;font-size:11.5px} .brand b{font-size:12px} }
+
+  /* ---------- Parent mode ---------- */
+  #parent.on{border-color:rgba(124,245,196,.5);background:rgba(124,245,196,.1)}
+  #parentbox:empty{display:none}
+  .pday{padding:18px 18px 14px;border-radius:20px;margin:0 0 14px}
+  .pday h3{margin:0 0 2px;font-size:19px}
+  .pday .pwhen{color:var(--dim);font-size:13.5px;margin-bottom:12px}
+  .pday .ploc{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+  .pday .ploc div{flex:1;min-width:200px;font-size:14px;line-height:1.45}
+  .pday .ploc small{color:var(--dim)}
+  .pbtn{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--txt);text-decoration:none;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .pbtn:hover{border-color:var(--mint)}
+  .plist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+  .prow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:14px}
+  .prow b{font-variant-numeric:tabular-nums}
+  .prow .pa-side{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+  .prow .pa-side.red{background:rgba(255,90,110,.16);color:#ff6b7f}.prow .pa-side.blue{background:rgba(90,150,255,.16);color:#6ea4ff}
+  .prow .pres{font-weight:700}.prow .pres.W{color:var(--mint)}.prow .pres.L{color:#ff6b7f}
+  .prow.done{opacity:.7}
+  .pnote{font-size:13px;color:var(--dim);line-height:1.5;margin:6px 0 0}
+  .pexp{padding:6px 18px 10px;border-radius:20px;margin:0 0 14px}
+  .pexp>h3{margin:12px 0 6px;font-size:17px}
+  .pexp details{border-top:1px solid var(--line);padding:10px 0}
+  .pexp details:first-of-type{border-top:0}
+  .pexp summary{cursor:pointer;font-weight:600;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  .pexp summary::-webkit-details-marker{display:none}
+  .pexp summary::after{content:'＋';color:var(--dim)}
+  .pexp details[open] summary::after{content:'－'}
+  .pexp details p,.pexp details li{font-size:14px;line-height:1.55;color:var(--txt);opacity:.9}
+  .pexp details p{margin:8px 0 0}.pexp details ul{margin:8px 0 0;padding-left:20px}
+  .pexp dl{margin:8px 0 0;font-size:14px;line-height:1.5}.pexp dt{font-weight:700;margin-top:6px}.pexp dd{margin:0;opacity:.9}
+  .ptag{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(124,245,196,.16);color:var(--mint)}
 </style>
 </head>
 <body>
@@ -575,6 +607,7 @@
       <button id="alerts" class="ib"><i>🔕</i><small>Alerts off</small></button>
       <button id="fav" class="ib"><i>☆</i><small>Favorite</small></button>
       <button id="theme" class="ib" aria-label="Switch light or dark mode"><i>☀️</i><small>Light</small></button>
+      <button id="parent" class="ib" aria-pressed="false" title="Parent mode: event-day info and plain-English explainers"><i>👪</i><small>Parent</small></button>
     </div>
   </div>
 
@@ -586,6 +619,7 @@
     <button data-page="chat"><i>💬</i><small>Chat</small></button>
   </nav>
 
+  <div id="parentbox"></div>
   <div id="countdown"></div>
   <div id="favs"></div>
   <div id="content"><div class="msg">Loading matches…</div></div>
@@ -1095,6 +1129,7 @@ async function render(matches, code, all = matches) {
   const ev = events.find(e => e.code === code);
   if (!matches.length) {
     $('content').innerHTML = `<div class="msg">No match schedule posted for ${esc(ev ? ev.name : code)} yet. Check back closer to the event.</div>`;
+    if (typeof drawParent === 'function') drawParent([], code, []);
     return;
   }
 
@@ -1217,6 +1252,7 @@ async function render(matches, code, all = matches) {
   checkAlerts(all || [], next, code);
   if (typeof revealCheck === 'function') revealCheck(matches, code);
   if (typeof drawCountdown === 'function') drawCountdown();
+  if (typeof drawParent === 'function') drawParent(matches, code, all || matches);
   requestAnimationFrame(() => setTimeout(() => document.body.classList.add('ready'), 1200));
 }
 
@@ -2120,8 +2156,100 @@ function tickCountdown() {
 setInterval(tickCountdown, 1000);
 </script>
 <script>
+// ===================== Parent mode =====================
+// Event-day info (where, when, our matches) and plain-English explainers for parents and families.
+const parentOn = () => localStorage.getItem('gb-parent') === '1';
+function paintParentBtn() {
+  const on = parentOn();
+  $('parent').classList.toggle('on', on);
+  $('parent').setAttribute('aria-pressed', on);
+  $('parent').innerHTML = `<i>👪</i><small>${on ? 'Parent on' : 'Parent'}</small>`;
+}
+const evInfo = new Map();
+function eventInfo(code) {
+  const key = $('season').value + '/' + code;
+  if (!evInfo.has(key)) evInfo.set(key, get(`/events/${key}`).catch(() => { evInfo.delete(key); return null; }));
+  return evInfo.get(key);
+}
+let parentLast = null;
+async function drawParent(matches, code, all) {
+  if (matches) parentLast = {matches, code, all};
+  const box = $('parentbox');
+  if (!parentOn() || !parentLast) { box.innerHTML = ''; return; }
+  ({matches, code, all} = parentLast);
+  const e = await eventInfo(code);
+  if (!parentOn()) return;
+  const ev = events.find(x => x.code === code) || {};
+  const name = (e && e.name) || ev.name || code;
+  const days = e && e.start ? (e.end && e.end !== e.start ? `${fmtDate(e.start)} – ${fmtDate(e.end)}` : new Date(e.start + 'T12:00:00').toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'})) : '';
+  const addr = e ? [e.venue, e.address, [e.city, e.state].filter(Boolean).join(', ')].filter(Boolean) : [];
+  const q = encodeURIComponent(addr.join(', '));
+  const t = m => m.scheduledStartTime ? new Date(m.scheduledStartTime) : null;
+  const mine = matches.slice().sort((a, b) => (t(a) || 0) - (t(b) || 0));
+  const timed = (all || []).map(t).filter(d => d && !isNaN(d)).sort((a, b) => a - b);
+  const quals = (all || []).filter(m => !m.tournamentLevel || m.tournamentLevel === 'Quals').map(t).filter(d => d && !isNaN(d)).sort((a, b) => a - b);
+  const over = (all || []).length && (all || []).every(m => m.hasBeenPlayed);
+  const rows = mine.map(m => {
+    const side = sideOf(m), r = result(m), d = t(m);
+    return `<div class="prow${m.hasBeenPlayed ? ' done' : ''}"><b>${d && !isNaN(d) ? esc(clockTime(d)) : '—'}</b>
+      <span>${esc(matchLabel(m))} <span class="pa-side ${side}">${side === 'red' ? 'Red side' : side === 'blue' ? 'Blue side' : ''}</span></span>
+      <span class="pres ${r ? r.r : ''}">${r ? `${r.r === 'W' ? 'Won' : r.r === 'L' ? 'Lost' : 'Tie'} ${r.us}–${r.them}` : m.hasBeenPlayed ? 'Played' : 'Upcoming'}</span></div>`;
+  }).join('');
+  box.innerHTML = `
+    <div class="pday glass">
+      <h3>📍 ${esc(name)}</h3>
+      <div class="pwhen">${esc(days)}${timed.length ? ` · first match ${esc(clockTime(timed[0]))}` : ''}</div>
+      ${addr.length ? `<div class="ploc"><div>${addr.map(esc).join('<br>')}</div>
+        <a class="pbtn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">🗺️ Directions</a>
+        ${e.liveStreamURL ? `<a class="pbtn" href="${esc(e.liveStreamURL)}" target="_blank" rel="noopener">📺 Watch live</a>` : ''}</div>` : ''}
+      <b>${esc(TNAME)}'s matches</b>
+      ${rows ? `<div class="plist">${rows}</div>` : '<p class="pnote">The match schedule isn\'t posted yet. It usually comes out the night before or the morning of the event.</p>'}
+      ${quals.length && !over ? `<p class="pnote">⏱️ The last scheduled qualification match is at <b>${esc(clockTime(quals[quals.length - 1]))}</b>. After that come alliance selection, the playoffs, and the awards ceremony, which usually take another 1–2 hours. Events often run 10–30 minutes behind, so the times above can slip.</p>` : ''}
+      ${over ? '<p class="pnote">✅ This event is over. Pick an upcoming event above to see its details.</p>' : `<p class="pnote">🔔 Tap <b>Alerts</b> above to get a buzz before each of our matches, so you don't miss one while you're getting snacks.</p>`}
+    </div>
+    <div class="pexp glass">
+      <h3>🤖 FTC in plain English</h3>
+      <details><summary>What happens in a match?</summary>
+        <p>A match lasts about 2½ minutes. Four robots play at once: two teams on the <b style="color:#ff6b7f">red alliance</b> against two teams on the <b style="color:#6ea4ff">blue alliance</b>.</p>
+        <ul><li><b>Autonomous (first 30 seconds):</b> the robots drive themselves using code the students wrote. Nobody touches the controls.</li>
+        <li><b>Driver-controlled (about 2 minutes):</b> students drive the robots with game controllers.</li>
+        <li><b>Endgame (the final stretch):</b> special bonus tasks worth extra points, so watch the end closely!</li></ul></details>
+      <details><summary>Why do partners change every match?</summary>
+        <p>In qualification matches, the computer randomly assigns partners and opponents. A team you played against in one match can be your partner in the next one. That's why the score isn't only about our robot: it's the whole alliance's points.</p></details>
+      <details><summary>How do rankings work?</summary>
+        <p>Teams earn <b>ranking points (RP)</b> for winning or tying a match, plus bonus RP for reaching special goals in the season's game. Teams are ranked by their ranking points; ties are broken by points scored. The exact numbers change each season.</p></details>
+      <details><summary>What are the playoffs and "alliance selection"?</summary>
+        <p>After the qualification matches, the top-ranked teams become <b>alliance captains</b> and pick other teams to be their partners for the rest of the event. Those alliances then play the playoffs (a double-elimination bracket). Being picked is a big compliment!</p></details>
+      <details><summary>League meet, league tournament, championship?</summary>
+        <p>Nevada teams play in a league (Northern or Southern). At <b>league meets</b>, match results count toward the league rankings, but there are no playoffs or awards. The <b>League Tournament</b> at the end of the league season adds playoffs and awards, and the best teams there advance to the <b>Nevada Championship</b>. The top teams at the championship can go on to the FIRST Championship.</p></details>
+      <details><summary>How are awards decided?</summary>
+        <p>Many awards aren't about the robot's score. Judges interview the students and read the team's <b>engineering portfolio</b>, which shows how they designed, built, coded and reached out to their community. The <b>Inspire Award</b> is the top award; others include Think, Connect, Innovate, Control, Design and Motivate.</p></details>
+      <details><summary>Words you'll hear</summary>
+        <dl><dt>Alliance</dt><dd>The two teams playing together in a match (red or blue).</dd>
+        <dt>Quals / Q12</dt><dd>Qualification match number 12.</dd>
+        <dt>RP</dt><dd>Ranking points, used to rank teams.</dd>
+        <dt>OPR</dt><dd>An estimate of how many points one team adds to its alliance, worked out from all its matches.</dd>
+        <dt>Penalty</dt><dd>Points given to the other alliance when a robot breaks a rule.</dd>
+        <dt>Pits</dt><dd>The area where each team has a table to fix and improve its robot between matches.</dd></dl></details>
+      <details><summary>Tips for event day</summary>
+        <ul><li>Matches are short and come fast; check this page for our next match before you step away.</li>
+        <li>The gym gets loud: ear protection helps for little ones.</li>
+        <li>Visiting the pits is usually welcome. Ask the students to show you the robot!</li>
+        <li>Bring water and snacks; events often run all day.</li></ul></details>
+    </div>`;
+}
+$('parent').onclick = () => {
+  const on = !parentOn();
+  localStorage.setItem('gb-parent', on ? '1' : '0');
+  paintParentBtn();
+  drawParent();
+  if (on) { if (typeof showPage === 'function') showPage('live'); setTimeout(() => $('parentbox').scrollIntoView({behavior: 'smooth', block: 'start'}), 80); }
+};
+paintParentBtn();
+</script>
+<script>
 // ===================== Section tabs =====================
-const PAGES = {live: ['countdown', 'content'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs'], chat: ['chat']};
+const PAGES = {live: ['parentbox', 'countdown', 'content'], season: ['seasonbox', 'awards'], nevada: ['nvhub'], favs: ['favs'], chat: ['chat']};
 window.TEAM_NOW = TEAM;
 let chatMod = null;
 function loadChat() {

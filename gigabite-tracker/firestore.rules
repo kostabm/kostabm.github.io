@@ -21,7 +21,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || approved();
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'team', 'teamName', 'status', 'createdAt', 'lastPost', 'ageOk'])
+        && request.resource.data.keys().hasOnly(['name', 'team', 'teamName', 'status', 'createdAt', 'lastPost', 'ageOk', 'parent'])
+        && request.resource.data.get('parent', false) is bool
         && request.resource.data.teamName is string && request.resource.data.teamName.size() <= 60
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
@@ -31,11 +32,14 @@ service cloud.firestore {
         && request.resource.data.status == (isAdmin() ? 'approved' : 'pending')
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastPost == request.time;
-      // The owner may only stamp lastPost (one message every 2 seconds at most).
+      // The owner may only stamp lastPost (one message every 2 seconds at most) or switch their Parent tag.
       allow update: if (signedIn() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPost'])
           && request.resource.data.lastPost == request.time
           && resource.data.lastPost < request.time - duration.value(2, 's'))
+        || (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['parent'])
+          && request.resource.data.parent is bool)
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name'])
           && request.resource.data.status in ['pending', 'approved', 'banned']);
@@ -55,7 +59,8 @@ service cloud.firestore {
     match /rooms/{room}/messages/{mid} {
       allow read: if approved() && canRoom(room);
       allow create: if approved() && canRoom(room)
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'teamName', 'text', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'team', 'teamName', 'text', 'at', 'parent'])
+        && request.resource.data.get('parent', false) == me().get('parent', false)
         && request.resource.data.teamName == me().teamName
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.name == me().name
