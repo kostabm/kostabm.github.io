@@ -186,9 +186,8 @@ function drawProfile() {
     </form>
     <div class="cerr" role="alert"></div>
     <button data-a="out" class="link">Sign out</button></div>`);
-  // start with the team being viewed in the tracker; the person can search for another
-  const n = window.TEAM_NOW || 20681;
-  fetch(`${FTCSCOUT}/teams/${n}`).then(r => r.ok ? r.json() : null).then(t => { if (t && !box.querySelector('input[name=team]').value) pickTeam(t); }).catch(() => {});
+  // no team picked yet: everyone searches for and chooses their own team
+  box.querySelector('.tsel').innerHTML = '<div class="tnote">No team chosen yet. Search above and tap your team.</div>';
 }
 
 // ---------- team search (every FTC team in the world, via FTCScout) ----------
