@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Gigabite">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-07.3">
+<meta name="gb-version" content="2026-12-07.4">
 <title>Gigabite 20681 · Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -2118,7 +2118,7 @@ const PAGES = {live: ['countdown', 'content'], season: ['seasonbox', 'awards'], 
 window.TEAM_NOW = TEAM;
 let chatMod = null;
 function loadChat() {
-  chatMod = chatMod || import('./chat.js').catch(e => { chatMod = null; $('chat').innerHTML = `<div class="msg">Couldn't load the chat: ${esc(e.message)}</div>`; throw e; });
+  chatMod = chatMod || import('./chat.js?v=' + encodeURIComponent((document.querySelector('meta[name=gb-version]') || {}).content || '')).catch(e => { chatMod = null; $('chat').innerHTML = `<div class="msg">Couldn't load the chat: ${esc(e.message)}</div>`; throw e; });
   return chatMod.then(m => { m.start(); return m; });
 }
 function showPage(pg, quiet) {

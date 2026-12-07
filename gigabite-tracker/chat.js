@@ -1,6 +1,6 @@
 // Team chat for the tracker: Firebase sign-in, admin-approved accounts, a room for all teams and one private room per team.
-import * as F from './fb.js';
-import { firebaseConfig, ADMIN_EMAIL } from './firebase-config.js';
+import * as F from './fb.js?v=2026-12-07.4';
+import { firebaseConfig, ADMIN_EMAIL } from './firebase-config.js?v=2026-12-07.4';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
