@@ -128,6 +128,14 @@ function draw() {
 // Email sign-ups confirm their address first (this is also what lets the admin use email + password).
 const needsVerify = () => !!user && !user.emailVerified && user.providerData.some(p => p.providerId === 'password');
 let verifySentFor = null;
+// Who someone is: on the team (no tag), a parent, or a guest.
+const ROLES = {team: '🤖 On the team', parent: '👪 Parent', guest: '👋 Guest'};
+const roleOf = u => u.role || (u.parent ? 'parent' : 'team');
+const roleTag = u => { const r = roleOf(u); return r === 'team' ? '' : `<span class="ptag ${r}">${ROLES[r]}</span>`; };
+async function setRole(r) {
+  try { await F.updateDoc(F.doc(db, 'users', user.uid), {role: r}); toast(r === 'team' ? 'Tag removed' : `Tag set: ${ROLES[r]}`); }
+  catch (x) { toast('Couldn\'t change that: ' + esc(x.message)); }
+}
 function drawVerify() {
   if (view === 'verify') return;
   if (verifySentFor !== user.uid && !sessionStorage.getItem('gb-vsent-' + user.uid)) {
@@ -168,7 +176,11 @@ function drawProfile() {
       <input type="hidden" name="team"><input type="hidden" name="teamName">
       <div class="tsel"></div><div class="tres"></div>
       <label class="chk"><input type="checkbox" name="age" required> I'm 13 or older</label>
-      <label class="chk"><input type="checkbox" name="parent"${localStorage.getItem('gb-parent') === '1' ? ' checked' : ''}> 👪 I'm a parent or guardian of someone on this team</label>
+      <fieldset class="roles"><legend>I am…</legend>
+        <label class="chk"><input type="radio" name="role" value="team"${localStorage.getItem('gb-parent') === '1' ? '' : ' checked'}> 🤖 On the team (student, coach or mentor)</label>
+        <label class="chk"><input type="radio" name="role" value="parent"${localStorage.getItem('gb-parent') === '1' ? ' checked' : ''}> 👪 A parent or guardian of someone on the team</label>
+        <label class="chk"><input type="radio" name="role" value="guest"> 👋 A guest or fan (pick the team you're cheering for)</label>
+      </fieldset>
       <small>Your name and team are shown to other approved members. Your email is only seen by the admin.</small>
       <button type="submit" class="pri">Request access</button>
     </form>
@@ -222,7 +234,7 @@ function drawChat() {
       <i class="cslide" style="transform:translateX(${room === 'all' ? '100%' : '0'})${extra ? ';opacity:0' : ''}"></i>
     </div>
     ${extra ? `<div class="cpeek">👀 Viewing <b>Team ${extra.slice(5)}</b>'s private room <button data-room="${mine}" class="link">Back to my team</button></div>` : ''}
-    <div class="cme"><span>${esc(prof.name)}</span><button data-a="iparent" class="link" title="Show a Parent tag next to your name">${prof.parent ? '👪 Parent ✓' : '👪 I\'m a parent'}</button>
+    <div class="cme"><span>${esc(prof.name)}</span><select data-role class="rolesel" aria-label="Show a tag next to your name">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(prof) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">
       <button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
       <button data-a="out" class="link">Sign out</button></div>`;
@@ -304,7 +316,7 @@ function renderMsgs(force) {
     lastUid = m.uid; lastDay = day;
     const menu = menuFor === m.id ? `<div class="mmenu">${!mine ? '<button data-act="report">🚩 Report</button>' : ''}${mine || isAdmin() ? '<button data-act="del">🗑️ Delete</button>' : ''}<button data-act="close">Cancel</button></div>` : '';
     return `${sep}<div class="m${mine ? ' mine' : ''}${cont ? ' cont' : ''}" data-id="${esc(m.id)}">
-      ${cont ? '' : `<div class="mh"><b>${esc(m.name)}</b>${m.parent ? '<span class="ptag">👪 Parent</span>' : ''}<span class="tb" title="${esc(m.teamName || '')}">${esc(m.team)}${m.teamName ? ' · ' + esc(m.teamName) : ''}</span>${isAdmin() && emails.has(m.uid) ? `<small>${esc(emails.get(m.uid))}</small>` : ''}</div>`}
+      ${cont ? '' : `<div class="mh"><b>${esc(m.name)}</b>${roleTag(m)}<span class="tb" title="${esc(m.teamName || '')}">${esc(m.team)}${m.teamName ? ' · ' + esc(m.teamName) : ''}</span>${isAdmin() && emails.has(m.uid) ? `<small>${esc(emails.get(m.uid))}</small>` : ''}</div>`}
       <div class="mb"><span class="mt">${esc(clean(m.text || ''))}</span><time>${when(m)}</time><button class="mm" data-menu="${esc(m.id)}" aria-label="Message options">⋯</button></div>${menu}</div>`;
   }).join('');
   scrollDown(force);
@@ -321,7 +333,7 @@ async function send(input) {
   input.value = '';
   try {
     const b = F.writeBatch(db);
-    b.set(F.doc(F.collection(db, 'rooms', room, 'messages')), {uid: user.uid, name: prof.name, team: prof.team, teamName: prof.teamName || '', text: text.slice(0, 500), at: F.serverTimestamp(), ...(prof.parent ? {parent: true} : {})});
+    b.set(F.doc(F.collection(db, 'rooms', room, 'messages')), {uid: user.uid, name: prof.name, team: prof.team, teamName: prof.teamName || '', text: text.slice(0, 500), at: F.serverTimestamp(), ...(prof.role && prof.role !== 'team' ? {role: prof.role} : {})});
     b.update(F.doc(db, 'users', user.uid), {lastPost: F.serverTimestamp()});
     await b.commit();
     scrollDown(true);
@@ -352,7 +364,7 @@ function drawAdmin() {
   const p = $('adminp');
   if (!p) return;
   if (!isAdmin() || !adminOpen) { p.innerHTML = ''; return; }
-  const who = u => `<b>${esc(u.name)}</b>${u.parent ? ' <span class="ptag">👪 Parent</span>' : ''} <span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
+  const who = u => `<b>${esc(u.name)}</b> ${roleTag(u)} <span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
   p.innerHTML = `<div class="admin glass">
     <h3>🛡️ Waiting for approval (${pending.length})</h3>
     ${pending.map(u => `<div class="arow"><div>${who(u)}</div><div class="abtn"><button data-adm="approve" data-uid="${u.uid}" class="pri">Approve</button><button data-adm="reject" data-uid="${u.uid}">Reject</button><button data-adm="ban" data-uid="${u.uid}">Block</button></div></div>`).join('') || '<div class="anone">Nobody waiting.</div>'}
@@ -407,7 +419,7 @@ box.addEventListener('submit', async e => {
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     try {
       const b = F.writeBatch(db);
-      b.set(F.doc(db, 'users', user.uid), {name, team: +f.team.value, teamName: f.teamName.value, status: isAdmin() ? 'approved' : 'pending', createdAt: F.serverTimestamp(), lastPost: F.serverTimestamp(), ageOk: true, ...(f.parent.checked ? {parent: true} : {})});
+      b.set(F.doc(db, 'users', user.uid), {name, team: +f.team.value, teamName: f.teamName.value, status: isAdmin() ? 'approved' : 'pending', createdAt: F.serverTimestamp(), lastPost: F.serverTimestamp(), ageOk: true, ...(r => r && r !== 'team' ? {role: r} : {})((f.querySelector('input[name=role]:checked') || {}).value)});
       b.set(F.doc(db, 'private', user.uid), {email: user.email});
       await b.commit();
     } catch (x) { err('Couldn\'t save: ' + x.message); btn.disabled = false; }
@@ -436,9 +448,6 @@ box.addEventListener('click', async e => {
       } catch (x) { err(nice(x)); }
     } else if (act === 'resend') {
       try { await F.sendEmailVerification(auth.currentUser); err('Sent! Check your inbox (and spam).'); } catch (x) { err(nice(x)); }
-    } else if (act === 'iparent') {
-      try { await F.updateDoc(F.doc(db, 'users', user.uid), {parent: !prof.parent}); toast(prof.parent ? '👪 Parent tag on' : 'Parent tag off'); }
-      catch (x) { toast('Couldn\'t change that: ' + esc(x.message)); }
     } else if (act === 'out') { adminOpen = false; await F.signOut(auth); }
     else if (act === 'admin') { adminOpen = !adminOpen; drawAdmin(); if (adminOpen) $('adminp').scrollIntoView({behavior: 'smooth', block: 'start'}); }
     return;
@@ -468,6 +477,7 @@ box.addEventListener('click', async e => {
   if (adm) adminAct(adm);
 });
 box.addEventListener('change', e => {
+  if (e.target.matches('[data-role]')) return setRole(e.target.value);
   const s = e.target.closest('[data-a=anyroom]');
   if (s && /^\d{1,6}$/.test(s.value.trim())) { const r = teamRoom(+s.value.trim()); room = r; ensureRooms(); room = ''; switchRoom(r); }
 });

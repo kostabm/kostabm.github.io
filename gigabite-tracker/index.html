@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Match Tracker">
 <meta name="theme-color" content="#070914">
 <script>if (localStorage.getItem('gb-theme') === 'light') document.documentElement.classList.add('light');</script>
-<meta name="gb-version" content="2026-12-07.6">
+<meta name="gb-version" content="2026-12-07.7">
 <title>FTC Match Tracker</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -583,6 +583,10 @@
   .pexp details p,.pexp details li{font-size:14px;line-height:1.55;color:var(--txt);opacity:.9}
   .pexp details p{margin:8px 0 0}.pexp details ul{margin:8px 0 0;padding-left:20px}
   .pexp dl{margin:8px 0 0;font-size:14px;line-height:1.5}.pexp dt{font-weight:700;margin-top:6px}.pexp dd{margin:0;opacity:.9}
+  .ptag.guest{background:rgba(255,196,90,.16);color:#ffc45a}
+  fieldset.roles{border:0;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:6px}
+  fieldset.roles legend{font-size:13px;color:var(--dim);margin-bottom:4px;padding:0}
+  .rolesel{font-size:12px;padding:3px 6px;border-radius:99px;max-width:140px}
   .ptag{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(124,245,196,.16);color:var(--mint)}
 </style>
 </head>
@@ -607,7 +611,7 @@
       <button id="alerts" class="ib"><i>🔕</i><small>Alerts off</small></button>
       <button id="fav" class="ib"><i>☆</i><small>Favorite</small></button>
       <button id="theme" class="ib" aria-label="Switch light or dark mode"><i>☀️</i><small>Light</small></button>
-      <button id="parent" class="ib" aria-pressed="false" title="Parent mode: event-day info and plain-English explainers"><i>👪</i><small>Parent</small></button>
+      <button id="parent" class="ib" aria-pressed="false" title="Parent &amp; guest mode: event-day info and plain-English explainers"><i>👪</i><small>Guests</small></button>
     </div>
   </div>
 
@@ -2156,14 +2160,14 @@ function tickCountdown() {
 setInterval(tickCountdown, 1000);
 </script>
 <script>
-// ===================== Parent mode =====================
+// ===================== Parent & guest mode =====================
 // Event-day info (where, when, our matches) and plain-English explainers for parents and families.
 const parentOn = () => localStorage.getItem('gb-parent') === '1';
 function paintParentBtn() {
   const on = parentOn();
   $('parent').classList.toggle('on', on);
   $('parent').setAttribute('aria-pressed', on);
-  $('parent').innerHTML = `<i>👪</i><small>${on ? 'Parent on' : 'Parent'}</small>`;
+  $('parent').innerHTML = `<i>👪</i><small>${on ? 'Guests ✓' : 'Guests'}</small>`;
 }
 const evInfo = new Map();
 function eventInfo(code) {
@@ -2205,7 +2209,7 @@ async function drawParent(matches, code, all) {
       <b>${esc(TNAME)}'s matches</b>
       ${rows ? `<div class="plist">${rows}</div>` : '<p class="pnote">The match schedule isn\'t posted yet. It usually comes out the night before or the morning of the event.</p>'}
       ${quals.length && !over ? `<p class="pnote">⏱️ The last scheduled qualification match is at <b>${esc(clockTime(quals[quals.length - 1]))}</b>. After that come alliance selection, the playoffs, and the awards ceremony, which usually take another 1–2 hours. Events often run 10–30 minutes behind, so the times above can slip.</p>` : ''}
-      ${over ? '<p class="pnote">✅ This event is over. Pick an upcoming event above to see its details.</p>' : `<p class="pnote">🔔 Tap <b>Alerts</b> above to get a buzz before each of our matches, so you don't miss one while you're getting snacks.</p>`}
+      ${over ? '<p class="pnote">✅ This event is over. Pick an upcoming event above to see its details.</p>' : `<p class="pnote">🔔 Tap <b>Alerts</b> above to get a buzz before each of ${esc(TNAME)}'s matches, so you don't miss one while you're getting snacks.</p>`}
     </div>
     <div class="pexp glass">
       <h3>🤖 FTC in plain English</h3>
@@ -2215,7 +2219,7 @@ async function drawParent(matches, code, all) {
         <li><b>Driver-controlled (about 2 minutes):</b> students drive the robots with game controllers.</li>
         <li><b>Endgame (the final stretch):</b> special bonus tasks worth extra points, so watch the end closely!</li></ul></details>
       <details><summary>Why do partners change every match?</summary>
-        <p>In qualification matches, the computer randomly assigns partners and opponents. A team you played against in one match can be your partner in the next one. That's why the score isn't only about our robot: it's the whole alliance's points.</p></details>
+        <p>In qualification matches, the computer randomly assigns partners and opponents. A team you played against in one match can be your partner in the next one. That's why the score isn't only about one robot: it's the whole alliance's points.</p></details>
       <details><summary>How do rankings work?</summary>
         <p>Teams earn <b>ranking points (RP)</b> for winning or tying a match, plus bonus RP for reaching special goals in the season's game. Teams are ranked by their ranking points; ties are broken by points scored. The exact numbers change each season.</p></details>
       <details><summary>What are the playoffs and "alliance selection"?</summary>
@@ -2232,7 +2236,7 @@ async function drawParent(matches, code, all) {
         <dt>Penalty</dt><dd>Points given to the other alliance when a robot breaks a rule.</dd>
         <dt>Pits</dt><dd>The area where each team has a table to fix and improve its robot between matches.</dd></dl></details>
       <details><summary>Tips for event day</summary>
-        <ul><li>Matches are short and come fast; check this page for our next match before you step away.</li>
+        <ul><li>Matches are short and come fast; check this page for the team's next match before you step away.</li>
         <li>The gym gets loud: ear protection helps for little ones.</li>
         <li>Visiting the pits is usually welcome. Ask the students to show you the robot!</li>
         <li>Bring water and snacks; events often run all day.</li></ul></details>
