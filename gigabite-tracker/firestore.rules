@@ -15,14 +15,16 @@ service cloud.firestore {
     function clean(t) {
       return !t.lower().matches('(?s).*\\b(f+u+c+k+[a-z]*|motherf+u+c+k+[a-z]*|s+h+i+t+(s|ty|ting|ted)?|bullshit|horseshit|b+i+t+c+h+[a-z]*|ass|asses|assholes?|dumbass|jackass|badass|smartass|bastards?|dicks?|dickhead|pussy|cunts?|sluts?|whores?|fags?|faggots?|retards?|retarded|niggers?|niggas?|piss|pissed|damn|damned|dammit|goddamn|goddammit|crap|crappy|hell|wtf|stfu|omfg)\\b.*');
     }
-    function canRoom(room) { return room == 'all' || room == 'team-' + string(me().team) || isAdmin(); }
+    // Students and coaches get their team's private room; parents and guests only the everyone room.
+    function inTeam() { return me().get('role', 'team') in ['team', 'coach']; }
+    function canRoom(room) { return room == 'all' || (room == 'team-' + string(me().team) && inTeam()) || isAdmin(); }
 
     // Profile: real name + team. Visible to the person, the admin, and approved members.
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || approved();
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'team', 'teamName', 'status', 'createdAt', 'lastPost', 'ageOk', 'role'])
-        && request.resource.data.get('role', 'team') in ['team', 'parent', 'guest']
+        && request.resource.data.get('role', 'team') in ['team', 'coach', 'parent', 'guest']
         && request.resource.data.teamName is string && request.resource.data.teamName.size() <= 60
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
@@ -32,16 +34,20 @@ service cloud.firestore {
         && request.resource.data.status == (isAdmin() ? 'approved' : 'pending')
         && request.resource.data.createdAt == request.time
         && request.resource.data.lastPost == request.time;
-      // The owner may only stamp lastPost (one message every 2 seconds at most) or change their tag (team / parent / guest).
+      // The owner may only stamp lastPost (one message every 2 seconds at most) or change their tag:
+      // students and coaches may switch between any tags; parents and guests only between parent and guest
+      // (so nobody can give themselves the team's private chat).
       allow update: if (signedIn() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPost'])
           && request.resource.data.lastPost == request.time
           && resource.data.lastPost < request.time - duration.value(2, 's'))
         || (signedIn() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
-          && request.resource.data.role in ['team', 'parent', 'guest'])
+          && (request.resource.data.role in ['parent', 'guest']
+            || (request.resource.data.role in ['team', 'coach'] && resource.data.get('role', 'team') in ['team', 'coach'])))
         || (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name', 'role'])
+          && request.resource.data.get('role', 'team') in ['team', 'coach', 'parent', 'guest']
           && request.resource.data.status in ['pending', 'approved', 'banned']);
       allow delete: if isAdmin();
     }

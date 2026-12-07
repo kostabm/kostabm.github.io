@@ -42,7 +42,7 @@ const roomLabel = r => r === 'all' ? '🌎 All teams' : '🤖 Team ' + r.slice(5
 const toast = (h) => window.toast ? window.toast(h) : alert(h.replace(/<[^>]+>/g, ''));
 const visible = () => !box.hidden && !document.hidden;
 function navDot(on) { const b = document.querySelector('#nav [data-page=chat]'); if (b) b.classList.toggle('dot', on); }
-const myRooms = () => prof ? [teamRoom(prof.team), 'all'] : [];
+const myRooms = () => !prof ? [] : inTeam(prof) || isAdmin() ? [teamRoom(prof.team), 'all'] : ['all'];
 const seenKey = r => `gb-seen:${user.uid}:${r}`;
 const msTime = m => m.at && m.at.toMillis ? m.at.toMillis() : Date.now();
 function markSeen(r) { localStorage.setItem(seenKey(r), String(Date.now())); }
@@ -129,11 +129,14 @@ function draw() {
 const needsVerify = () => !!user && !user.emailVerified && user.providerData.some(p => p.providerId === 'password');
 let verifySentFor = null;
 // Who someone is: on the team (no tag), a parent, or a guest.
-const ROLES = {team: '🤖 On the team', parent: '👪 Parent', guest: '👋 Guest'};
-const roleOf = u => u.role || (u.parent ? 'parent' : 'team');
-const roleTag = u => { const r = roleOf(u); return r === 'team' ? '' : `<span class="ptag ${r}">${ROLES[r]}</span>`; };
+// Students and coaches get the team's private chat + the everyone chat; parents and guests get the everyone chat.
+const ROLES = {team: '🤖 Student', coach: '🧢 Coach', parent: '👪 Parent', guest: '👋 Guest'};
+const roleOf = u => ROLES[u.role] ? u.role : u.parent ? 'parent' : 'team';
+const inTeam = u => ['team', 'coach'].includes(roleOf(u));
+const roleTag = (u, all) => { const r = roleOf(u); return r === 'team' && !all ? '' : `<span class="ptag ${r}">${ROLES[r]}</span>`; };
 async function setRole(r) {
-  try { await F.updateDoc(F.doc(db, 'users', user.uid), {role: r}); toast(r === 'team' ? 'Tag removed' : `Tag set: ${ROLES[r]}`); }
+  if (inTeam(prof) && !['team', 'coach'].includes(r) && !confirm(`As a ${ROLES[r].slice(3)} you'll only see the everyone chat, not your team's private chat, and only the admin can switch you back. Continue?`)) { view = ''; return drawChat(); }
+  try { await F.updateDoc(F.doc(db, 'users', user.uid), {role: r}); toast(`You're now: ${ROLES[r]}`); }
   catch (x) { toast('Couldn\'t change that: ' + esc(x.message)); }
 }
 function drawVerify() {
@@ -177,9 +180,11 @@ function drawProfile() {
       <div class="tsel"></div><div class="tres"></div>
       <label class="chk"><input type="checkbox" name="age" required> I'm 13 or older</label>
       <fieldset class="roles"><legend>I am…</legend>
-        <label class="chk"><input type="radio" name="role" value="team" required> 🤖 On the team (student, coach or mentor)</label>
+        <label class="chk"><input type="radio" name="role" value="team" required> 🤖 A student on the team</label>
+        <label class="chk"><input type="radio" name="role" value="coach"> 🧢 A coach or mentor</label>
         <label class="chk"><input type="radio" name="role" value="parent"> 👪 A parent or guardian of someone on the team</label>
         <label class="chk"><input type="radio" name="role" value="guest"> 👋 A guest or fan (pick the team you're cheering for)</label>
+        <small>Students and coaches get the team's private chat and the everyone chat. Parents and guests get the everyone chat.</small>
       </fieldset>
       <small>Your name and team are shown to other approved members. Your email is only seen by the admin.</small>
       <button type="submit" class="pri">Request access</button>
@@ -227,13 +232,17 @@ function drawChat() {
   ensureRooms();
   const mine = teamRoom(prof.team);
   const extra = room !== mine && room !== 'all' ? room : null;   // the admin peeking at another team
-  const head = `<div class="cswitch" role="tablist" aria-label="Chat rooms">
+  const both = myRooms().length > 1;
+  const head = !both ? `<div class="cswitch one"><button data-room="all" class="on"><span>🌎 All teams</span><small>Everyone</small><b class="ub"></b></button></div>
+    <div class="cpeek">The private team chat is for students and coaches. Parents and guests chat here with everyone.</div>
+    <div class="cme"><span>${esc(prof.name)}</span><select data-role class="rolesel" aria-label="Your tag">${['parent', 'guest'].map(k => `<option value="${k}"${roleOf(prof) === k ? ' selected' : ''}>${ROLES[k]}</option>`).join('')}</select>
+      <button data-a="out" class="link">Sign out</button></div>` : `<div class="cswitch" role="tablist" aria-label="Chat rooms">
       <button role="tab" data-room="${mine}" class="${room === mine ? 'on' : ''}"><span>🤖 My team</span><small>${prof.team}${prof.teamName ? ' · ' + esc(prof.teamName) : ''}</small><b class="ub"></b></button>
       <button role="tab" data-room="all" class="${room === 'all' ? 'on' : ''}"><span>🌎 All teams</span><small>Everyone</small><b class="ub"></b></button>
       <i class="cslide" style="transform:translateX(${room === 'all' ? '100%' : '0'})${extra ? ';opacity:0' : ''}"></i>
     </div>
     ${extra ? `<div class="cpeek">👀 Viewing <b>Team ${extra.slice(5)}</b>'s private room <button data-room="${mine}" class="link">Back to my team</button></div>` : ''}
-    <div class="cme"><span>${esc(prof.name)}</span><select data-role class="rolesel" aria-label="Show a tag next to your name">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(prof) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <div class="cme"><span>${esc(prof.name)}</span><select data-role class="rolesel" aria-label="Show a tag next to your name">${Object.entries(ROLES).filter(([k]) => isAdmin() || k !== 'team' || inTeam(prof)).map(([k, v]) => `<option value="${k}"${roleOf(prof) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">
       <button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
       <button data-a="out" class="link">Sign out</button></div>`;
@@ -363,7 +372,7 @@ function drawAdmin() {
   const p = $('adminp');
   if (!p) return;
   if (!isAdmin() || !adminOpen) { p.innerHTML = ''; return; }
-  const who = u => `<b>${esc(u.name)}</b> ${roleTag(u)} <span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
+  const who = u => `<b>${esc(u.name)}</b> <select data-admrole="${u.uid}" class="rolesel" aria-label="Role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(u) === k ? ' selected' : ''}>${v}</option>`).join('')}</select> <span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span><small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
   p.innerHTML = `<div class="admin glass">
     <h3>🛡️ Waiting for approval (${pending.length})</h3>
     ${pending.map(u => `<div class="arow"><div>${who(u)}</div><div class="abtn"><button data-adm="approve" data-uid="${u.uid}" class="pri">Approve</button><button data-adm="reject" data-uid="${u.uid}">Reject</button><button data-adm="ban" data-uid="${u.uid}">Block</button></div></div>`).join('') || '<div class="anone">Nobody waiting.</div>'}
@@ -478,6 +487,7 @@ box.addEventListener('click', async e => {
 });
 box.addEventListener('change', e => {
   if (e.target.matches('[data-role]')) return setRole(e.target.value);
+  if (e.target.matches('[data-admrole]')) return F.updateDoc(F.doc(db, 'users', e.target.dataset.admrole), {role: e.target.value}).then(() => toast('Role changed')).catch(x => toast('That didn\'t work: ' + esc(x.message)));
   const s = e.target.closest('[data-a=anyroom]');
   if (s && /^\d{1,6}$/.test(s.value.trim())) { const r = teamRoom(+s.value.trim()); room = r; ensureRooms(); room = ''; switchRoom(r); }
 });
