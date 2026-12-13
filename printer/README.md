@@ -17,34 +17,32 @@ The printer only talks to devices on your home Wi-Fi, so a website on the intern
 home, talks to the printer, and shows the page to any phone, tablet or laptop on
 the same Wi-Fi.
 
-## Setup (one time)
+## Setup on Windows (easiest)
 
-1. **Install Node.js** (version 18 or newer) from https://nodejs.org. Pick the "LTS" download.
-2. **Download this folder** (`printer`) onto a computer on the same Wi-Fi as the printer.
-3. **Get three things from the printer's touchscreen:**
-   - **IP address:** tap Settings, then the Wi-Fi/network icon. It looks like `192.168.1.50`.
-   - **Check code:** on that same network screen, turn on **LAN only mode**
-     ("Only LAN"). The printer then shows an 8-digit check code.
-   - **Serial number:** Settings, then About (the "i" icon). It starts with `SN`.
-4. **Make your config:** copy `config.example.json` to a new file called `config.json`
-   in the same folder, and put your three values in it.
-   Also pick a `"password"`. You need one to use the page from outside your home.
+1. Press the **Windows key**, type `powershell`, and press **Enter**.
+2. Paste this and press **Enter**:
 
-## Starting it
+   ```
+   irm https://raw.githubusercontent.com/kostabm/kostabm.github.io/main/printer/install.ps1 | iex
+   ```
 
-- **Windows:** double-click `start-windows.bat`
-- **Mac:** double-click `start-mac.command` (the first time, right-click it and choose Open)
-- **Anything else:** open a terminal in this folder and run `node server.js`
+   It installs Node.js if needed (click **Yes** if Windows asks), downloads Printer Watch to
+   your user folder (`PrinterWatch`), and starts it in the background.
+3. A setup page opens in your browser. It finds the printer by itself. You type in:
+   - the **check code**: on the printer tap the gear, the Wi-Fi tab, then Network Mode.
+     It's the code under **Printer ID**.
+   - a **password** you make up.
+4. Click **Save and connect**. Printer Watch now starts by itself whenever the computer
+   turns on. To change settings later, open http://localhost:3999 on that computer.
 
-The window prints the address to open, for example:
+## Setup by hand (Mac or anything else)
 
-```
-On this computer:   http://localhost:3000
-On your phone/other: http://192.168.1.23:3000
-```
+1. Install Node.js (version 18 or newer) from https://nodejs.org.
+2. Download this `printer` folder.
+3. Run `node server.js` in it (on a Mac, double-click `start-mac.command`).
+4. Open http://localhost:3999 and fill in the setup page.
 
-Open the second one on your phone to watch from anywhere in the house. Keep the
-window open while you use it.
+The settings are saved in `config.json`. You can also write it by hand from `config.example.json`.
 
 ## Use it from anywhere (kostabm.github.io/printer)
 
@@ -53,14 +51,13 @@ a friend's house, or mobile data. That page connects to the app on your home com
 through Tailscale Funnel, which gives the computer a private, secure web address.
 Your phone does not need Tailscale.
 
-1. **Set a password.** Put one in `"password"` in `config.json` and restart the app.
-   The app refuses connections from outside your home until it has a password, and it
-   locks someone out for 15 minutes after 8 wrong guesses.
+1. **Set a password** on the setup page. Printer Watch won't run without one, and it locks
+   someone out for 15 minutes after 8 wrong guesses.
 2. **Install Tailscale on the home computer** from https://tailscale.com/download and sign in.
 3. **Turn on Funnel.** Open a terminal (Windows: Command Prompt; Mac: Terminal) and run:
 
    ```
-   tailscale funnel --bg 3000
+   "C:\Program Files\Tailscale\tailscale.exe" funnel --bg 3000
    ```
 
    The first time, it prints a link to turn Funnel on for your account. Open the link,

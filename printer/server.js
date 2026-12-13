@@ -7,32 +7,39 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
+const os = require('os');
+const { exec, execFile } = require('child_process');
 
 // ---------- config ----------
+// Settings live in config.json, which the setup page (http://localhost:3999) writes.
 const CONFIG_FILE = path.join(__dirname, 'config.json');
-let fileCfg = {};
-if (fs.existsSync(CONFIG_FILE)) {
-  try { fileCfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
-  catch (e) { console.error('config.json is not valid JSON:', e.message); process.exit(1); }
+const SETUP_PORT = 3999;
+let cfg, API, CAMERA, TOKEN = '';
+
+function loadConfig() {
+  let fileCfg = {};
+  if (fs.existsSync(CONFIG_FILE)) {
+    try { fileCfg = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); }
+    catch (e) { console.error('config.json is not valid JSON:', e.message); }
+  }
+  cfg = {
+    printerIp: process.env.PRINTER_IP || fileCfg.printerIp || '',
+    serialNumber: process.env.PRINTER_SERIAL || fileCfg.serialNumber || '',
+    checkCode: process.env.PRINTER_CHECK_CODE || fileCfg.checkCode || '',
+    port: Number(process.env.PORT || fileCfg.port || 3000),
+    password: process.env.PASSWORD || fileCfg.password || '',
+    apiPort: Number(fileCfg.apiPort || 8898),
+    cameraUrl: fileCfg.cameraUrl || '',
+    // Websites allowed to use this app from the internet (the page on your GitHub site).
+    allowedOrigins: fileCfg.allowedOrigins || ['https://kostabm.github.io'],
+  };
+  API = `http://${cfg.printerIp}:${cfg.apiPort}`;
+  CAMERA = cfg.cameraUrl || `http://${cfg.printerIp}:8080/?action=stream`;
+  if (secret) TOKEN = cfg.password ? crypto.createHmac('sha256', secret).update(cfg.password).digest('hex') : '';
 }
-const cfg = {
-  printerIp: process.env.PRINTER_IP || fileCfg.printerIp,
-  serialNumber: process.env.PRINTER_SERIAL || fileCfg.serialNumber,
-  checkCode: process.env.PRINTER_CHECK_CODE || fileCfg.checkCode,
-  port: Number(process.env.PORT || fileCfg.port || 3000),
-  password: process.env.PASSWORD || fileCfg.password || '',
-  apiPort: Number(fileCfg.apiPort || 8898),
-  cameraUrl: fileCfg.cameraUrl || '',
-  // Websites allowed to use this app from the internet (the page on your GitHub site).
-  allowedOrigins: fileCfg.allowedOrigins || ['https://kostabm.github.io'],
-};
-const missing = ['printerIp', 'serialNumber', 'checkCode'].filter(k => !cfg[k]);
-if (missing.length) {
-  console.error(`Missing ${missing.join(', ')}. Copy config.example.json to config.json and fill it in (see README.md).`);
-  process.exit(1);
-}
-const API = `http://${cfg.printerIp}:${cfg.apiPort}`;
-const CAMERA = cfg.cameraUrl || `http://${cfg.printerIp}:8080/?action=stream`;
+// A password is always required, so the app is never open to the internet.
+const isSetUp = () => !!(cfg.printerIp && cfg.serialNumber && cfg.checkCode && cfg.password);
 
 // ---------- printer API ----------
 async function printer(endpoint, extra = {}, timeoutMs = 8000) {
@@ -158,10 +165,10 @@ const readJson = async req => { const b = await readBody(req, 1024 * 1024); retu
 // The token is made from the password plus a random secret kept on this computer,
 // so changing the password signs everyone out.
 const SECRET_FILE = path.join(__dirname, '.secret');
-let secret;
+var secret;
 try { secret = fs.readFileSync(SECRET_FILE, 'utf8').trim(); } catch {}
 if (!secret) { secret = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(SECRET_FILE, secret); }
-const TOKEN = cfg.password ? crypto.createHmac('sha256', secret).update(cfg.password).digest('hex') : '';
+loadConfig();
 
 const same = (a, b) => {
   const x = crypto.createHash('sha256').update(String(a)).digest();
@@ -176,6 +183,7 @@ function clientIp(req) {
 // Is this request coming straight from a device on the home network (not through the internet)?
 function fromHome(req) {
   if (req.headers['x-forwarded-for'] || req.headers['tailscale-funnel-request']) return false;
+  if (/\.ts\.net(:\d+)?$/i.test(req.headers.host || '')) return false;
   const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
   return ip === '127.0.0.1' || ip === '::1' || /^10\./.test(ip) || /^192\.168\./.test(ip) ||
     /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^f[cd]/i.test(ip) || /^fe80:/i.test(ip);
@@ -363,7 +371,12 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if (url.pathname === '/api/ping') return send(res, 200, { ok: true, app: 'printer-watch', needsPassword: !!cfg.password });
-  if (url.pathname === '/api/login' && req.method === 'POST') return login(req, res);
+  if (url.pathname === '/api/login' && req.method === 'POST') {
+    if (!isSetUp()) return send(res, 503, { error: 'Printer Watch isn\'t set up yet. On the home computer, open http://localhost:3999 to set it up.' });
+    return login(req, res);
+  }
+
+  if (!isSetUp()) return send(res, 503, { error: 'Printer Watch isn\'t set up yet. On the home computer, open http://localhost:3999 to set it up.' });
 
   const denied = checkAccess(req, url);
   if (denied) {
@@ -385,13 +398,187 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404); res.end('Not found');
 });
 
-server.listen(cfg.port, () => {
-  const ips = Object.values(require('os').networkInterfaces()).flat()
-    .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
-  console.log(`Printer Watch is running.`);
-  console.log(`  On this computer:   http://localhost:${cfg.port}`);
-  for (const ip of ips) console.log(`  On your phone/other: http://${ip}:${cfg.port}`);
-  console.log(`  Printer: ${cfg.printerIp}`);
-  if (cfg.password) console.log(`  Password is on. To use it from anywhere, see "Use it from anywhere" in README.md.`);
-  else console.log(`  No password set, so it only works on your home Wi-Fi. Add one to config.json to use it from anywhere.`);
+// ---------- setup page (only on this computer, port 3999) ----------
+// It listens on 127.0.0.1 only, so nothing from your Wi-Fi or the internet can reach it.
+
+// Ask a printer for its info over its other port (8899).
+function askPrinter(ip, timeoutMs = 2500) {
+  return new Promise(resolve => {
+    const sock = net.connect({ host: ip, port: 8899, timeout: 700 });
+    let text = '', done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      try { sock.write('~M602\r\n'); } catch {}
+      sock.destroy();
+      const sn = /SN:\s*(\S+)/i.exec(text), name = /Machine Name:\s*(.+)/i.exec(text), type = /Machine Type:\s*(.+)/i.exec(text);
+      resolve(sn || type ? { ip, serialNumber: sn ? sn[1].trim() : '', name: name ? name[1].trim() : '', type: type ? type[1].trim() : '' } : null);
+    };
+    sock.on('connect', () => {
+      sock.setTimeout(timeoutMs);
+      sock.write('~M601 S1\r\n');
+      setTimeout(() => { try { sock.write('~M115\r\n'); } catch {} }, 300);
+      setTimeout(finish, timeoutMs);
+    });
+    sock.on('data', d => { text += d; if (/SN:\s*\S+[\s\S]*ok/i.test(text)) finish(); });
+    sock.on('timeout', finish);
+    sock.on('error', () => { if (!done) { done = true; resolve(null); } });
+    sock.on('close', finish);
+  });
+}
+
+// Look for the printer on every home network this computer is on.
+async function findPrinters() {
+  const bases = new Set();
+  for (const i of Object.values(os.networkInterfaces()).flat()) {
+    if (!i || i.family !== 'IPv4' || i.internal) continue;
+    if (/^(100\.|169\.254\.)/.test(i.address)) continue; // skip Tailscale and no-network addresses
+    bases.add(i.address.split('.').slice(0, 3).join('.'));
+  }
+  const open = [];
+  await Promise.all([...bases].flatMap(b => Array.from({ length: 254 }, (_, k) => `${b}.${k + 1}`)).map(ip =>
+    new Promise(r => {
+      const s = net.connect({ host: ip, port: 8899, timeout: 800 });
+      s.on('connect', () => { open.push(ip); s.destroy(); r(); });
+      s.on('timeout', () => { s.destroy(); r(); });
+      s.on('error', () => r());
+    })));
+  const found = [];
+  for (const ip of open) found.push((await askPrinter(ip)) || { ip, serialNumber: '', name: '', type: '' });
+  return found;
+}
+
+const TS_EXE = process.platform === 'win32' ? 'C:\\Program Files\\Tailscale\\tailscale.exe'
+  : process.platform === 'darwin' ? '/Applications/Tailscale.app/Contents/MacOS/Tailscale' : 'tailscale';
+function tailscaleAddress() {
+  return new Promise(resolve => {
+    execFile(fs.existsSync(TS_EXE) ? TS_EXE : 'tailscale', ['status', '--json'], { timeout: 5000 }, (err, out) => {
+      try { resolve(JSON.parse(out).Self.DNSName.replace(/\.$/, '') || ''); } catch { resolve(''); }
+    });
+  });
+}
+
+// Start Printer Watch hidden whenever this computer starts (Windows: Startup folder; Mac: login item).
+function setAutostart() {
+  try {
+    if (process.platform === 'win32') {
+      const dir = path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+      const q = s => '""' + s + '""';
+      const vbs = 'Set sh = CreateObject("WScript.Shell")\r\n' +
+        `sh.CurrentDirectory = "${__dirname}"\r\n` +
+        `sh.Run "${q(process.execPath)} ${q(path.join(__dirname, 'server.js'))}", 0, False\r\n`;
+      fs.writeFileSync(path.join(dir, 'PrinterWatch.vbs'), vbs);
+      return true;
+    }
+    if (process.platform === 'darwin') {
+      const file = path.join(os.homedir(), 'Library', 'LaunchAgents', 'com.printerwatch.plist');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>Label</key><string>com.printerwatch</string>
+<key>ProgramArguments</key><array><string>${process.execPath}</string><string>${path.join(__dirname, 'server.js')}</string></array>
+<key>RunAtLoad</key><true/></dict></plist>`);
+      return true;
+    }
+  } catch (e) { console.error('Could not set up auto-start:', e.message); }
+  return false;
+}
+
+const bad = msg => Object.assign(new Error(msg), { status: 400 });
+const setupRoutes = {
+  'GET /api/setup': async () => ({
+    printerIp: cfg.printerIp, serialNumber: cfg.serialNumber, checkCode: cfg.checkCode,
+    hasPassword: !!cfg.password, setUp: isSetUp(), address: await tailscaleAddress(),
+  }),
+  'POST /api/setup/find': async () => ({ printers: await findPrinters() }),
+  'POST /api/setup/save': async (req) => {
+    const b = await readJson(req);
+    const printerIp = String(b.printerIp || '').trim();
+    let serialNumber = String(b.serialNumber || '').trim();
+    const checkCode = String(b.checkCode || '').trim();
+    const password = String(b.password || '') || cfg.password;
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(printerIp)) throw bad('The printer address should look like 192.168.1.124');
+    if (!checkCode) throw bad('Type in the check code. It\'s the "Printer ID" on the printer\'s Network Mode screen.');
+    if (password.length < 6) throw bad('Make up a password with at least 6 characters.');
+    if (!serialNumber) {
+      serialNumber = (await askPrinter(printerIp))?.serialNumber || '';
+      if (!serialNumber) throw bad('Couldn\'t read the serial number from the printer. Type it in (it starts with SN).');
+    }
+    // Check the details actually work before saving them.
+    let detail;
+    try {
+      const r = await fetch(`http://${printerIp}:${cfg.apiPort}/detail`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serialNumber, checkCode }), signal: AbortSignal.timeout(6000),
+      });
+      const data = await r.json();
+      if (data.code !== 0) throw bad(`The printer didn't accept that (${data.message || 'wrong check code or serial number'}). Check the code on the printer's Network Mode screen.`);
+      detail = data.detail || {};
+    } catch (e) {
+      if (e.status) throw e;
+      throw bad(`Couldn't reach the printer at ${printerIp}. Make sure it's on. If it still fails, turn on LAN Only on the printer (gear, Wi-Fi tab, Network Mode) and try again.`);
+    }
+    let existing = {};
+    try { existing = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch {}
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify({ ...existing, printerIp, serialNumber, checkCode, password, port: cfg.port }, null, 2));
+    loadConfig();
+    const autostart = b.autostart !== false ? setAutostart() : false;
+    return { ok: true, printerName: detail.name || '', serialNumber, autostart, address: await tailscaleAddress() };
+  },
+};
+
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
+const setupServer = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  // Only answer requests made on this computer, to this computer's own address.
+  const origin = req.headers.origin;
+  if (!LOCAL_HOST.test(req.headers.host || '') || (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) {
+    res.writeHead(403); return res.end('Open http://localhost:3999 on the computer running Printer Watch.');
+  }
+  if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/setup')) {
+    return fs.readFile(path.join(__dirname, 'setup.html'), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('setup.html is missing'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(data);
+    });
+  }
+  if (req.method === 'GET' && url.pathname === '/icon-192.png') {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    return fs.createReadStream(path.join(__dirname, 'icon-192.png')).pipe(res);
+  }
+  const route = setupRoutes[`${req.method} ${url.pathname}`];
+  if (!route) { res.writeHead(404); return res.end(); }
+  try { send(res, 200, await route(req, url)); }
+  catch (e) { send(res, e.status || 500, { error: e.message }); }
+});
+
+function openBrowser(url) {
+  if (process.env.NO_BROWSER) return;
+  const cmd = process.platform === 'win32' ? `start "" "${url}"` : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+
+// If Printer Watch is already running, just open it instead of starting a second copy.
+function inUse(err, what) {
+  if (err.code === 'EADDRINUSE') {
+    console.log('Printer Watch is already running. Opening it in your browser.');
+    openBrowser(isSetUp() ? `http://localhost:${cfg.port}` : `http://localhost:${SETUP_PORT}`);
+    setTimeout(() => process.exit(0), 1500);
+  } else { console.error(`Could not start ${what}:`, err.message); process.exit(1); }
+}
+server.on('error', e => inUse(e, 'Printer Watch'));
+setupServer.on('error', e => inUse(e, 'the setup page'));
+
+setupServer.listen(SETUP_PORT, '127.0.0.1', () => {
+  server.listen(cfg.port, () => {
+    const ips = Object.values(os.networkInterfaces()).flat()
+      .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+    console.log('Printer Watch is running.');
+    console.log(`  Setup page (this computer only): http://localhost:${SETUP_PORT}`);
+    console.log(`  On this computer:   http://localhost:${cfg.port}`);
+    for (const ip of ips) console.log(`  On your phone/other: http://${ip}:${cfg.port}`);
+    if (!isSetUp()) {
+      console.log('  Not set up yet. Opening the setup page in your browser...');
+      openBrowser(`http://localhost:${SETUP_PORT}`);
+    } else console.log(`  Printer: ${cfg.printerIp}`);
+  });
 });
