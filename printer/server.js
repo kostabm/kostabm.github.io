@@ -180,15 +180,6 @@ function clientIp(req) {
   return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
 }
 
-// Is this request coming straight from a device on the home network (not through the internet)?
-function fromHome(req) {
-  if (req.headers['x-forwarded-for'] || req.headers['tailscale-funnel-request']) return false;
-  if (/\.ts\.net(:\d+)?$/i.test(req.headers.host || '')) return false;
-  const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
-  return ip === '127.0.0.1' || ip === '::1' || /^10\./.test(ip) || /^192\.168\./.test(ip) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^f[cd]/i.test(ip) || /^fe80:/i.test(ip);
-}
-
 // After 8 wrong passwords from one address, wait 15 minutes.
 const failures = new Map();
 function lockedOut(ip) {
@@ -202,13 +193,13 @@ function recordFailure(ip) {
 }
 
 // Returns null if OK, or [status, message] if not.
-function checkAccess(req, url) {
-  if (!cfg.password) {
-    return fromHome(req) ? null
-      : [403, 'Printer Watch needs a password before it can be used from outside your home. Add one to config.json and restart it.'];
-  }
+// Returns 'owner' (full control), 'viewer' (the spectator link) or null.
+function roleOf(req, url) {
   const token = req.headers['x-token'] || url.searchParams.get('token') || '';
-  return token && same(token, TOKEN) ? null : [401, 'Password needed'];
+  if (!token) return null;
+  if (TOKEN && same(token, TOKEN)) return 'owner';
+  if (settings.viewerKey && same(token, settings.viewerKey)) return 'viewer';
+  return null;
 }
 
 async function login(req, res) {
@@ -216,10 +207,6 @@ async function login(req, res) {
   if (lockedOut(ip)) return send(res, 429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
   let body = {};
   try { body = await readJson(req); } catch {}
-  if (!cfg.password) {
-    if (fromHome(req)) return send(res, 200, { token: '' });
-    return send(res, 403, { error: 'Printer Watch needs a password before it can be used from outside your home. Add one to config.json and restart it.' });
-  }
   if (!same(body.password || '', cfg.password)) {
     recordFailure(ip);
     await sleep(800);
@@ -257,7 +244,7 @@ function proxyCamera(req, res) {
 const routes = {
   'GET /api/status': async () => {
     const detail = await getDetail();
-    return { detail, queue };
+    return { detail: publicDetail(detail), queue };
   },
   'POST /api/control': async (req) => {
     const { action } = await readJson(req);
@@ -351,7 +338,6 @@ async function thumb(res, file) {
   } catch { res.writeHead(404); res.end(); }
 }
 
-// Only these files are ever served, so config.json and the rest stay private.
 // ---------- phone alerts (Web Push) ----------
 // The home computer watches the printer and sends a notification to your phone when a
 // print finishes, pauses by itself, or hits an error. It uses the standard Web Push
@@ -426,29 +412,263 @@ async function notifyAll(message) {
   return sent;
 }
 
-// Watch the printer and send alerts when something happens.
-const PRINTING = new Set(['printing', 'heating', 'busy', 'calibrate_doing', 'pausing', 'paused']);
-let lastStatus = null, lastFile = '', userPausedAt = 0, userCancelledAt = 0;
-async function watchPrinter() {
-  if (!isSetUp() || !subs.length) { lastStatus = null; return; }
-  let d;
-  try { d = await getDetail(); } catch { return; } // printer off or unreachable: try again later
-  const st = d.status, file = d.printFileName || lastFile;
-  if (lastStatus && st !== lastStatus) {
-    const name = file ? `"${file.replace(/\.(gcode|gx|3mf)$/i, '').trim()}"` : 'Your print';
-    if (st === 'completed' && PRINTING.has(lastStatus)) {
-      await notifyAll({ title: '✅ Print finished!', body: `${name} is done. Take it off the bed.` });
-    } else if (st === 'paused' && lastStatus === 'printing' && Date.now() - userPausedAt > 60000) {
-      await notifyAll({ title: '⏸️ Print paused', body: `${name} paused by itself. The filament may have run out.` });
-    } else if (st === 'error') {
-      await notifyAll({ title: '⚠️ Printer problem', body: `${name} stopped with an error. Check the printer's screen.` });
-    } else if (st === 'cancel' && PRINTING.has(lastStatus) && Date.now() - userCancelledAt > 60000) {
-      await notifyAll({ title: '✋ Print cancelled', body: `${name} was cancelled.` });
-    }
-  }
-  lastStatus = st; if (d.printFileName) lastFile = d.printFileName;
+// ---------- settings (settings.json) ----------
+const SETTINGS_FILE = path.join(__dirname, 'settings.json');
+let settings = { almostDoneMinutes: 10, viewerKey: '' };
+try { settings = { ...settings, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch {}
+const saveSettings = () => fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2));
+if (!settings.viewerKey) { settings.viewerKey = crypto.randomBytes(16).toString('hex'); saveSettings(); }
+
+// ---------- camera snapshots ----------
+// Grab one picture from the camera's live video.
+function snapshot(timeoutMs = 8000) {
+  return new Promise((resolve, reject) => {
+    let buf = Buffer.alloc(0), done = false;
+    const finish = (err, img) => { if (done) return; done = true; req.destroy(); err ? reject(err) : resolve(img); };
+    const req = http.get(CAMERA, { timeout: timeoutMs }, res => {
+      if (res.statusCode !== 200) return finish(new Error(`camera ${res.statusCode}`));
+      if (/image\/jpeg/i.test(res.headers['content-type'] || '')) { // a plain picture, not video
+        const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => finish(null, Buffer.concat(parts))); return;
+      }
+      res.on('data', c => {
+        buf = Buffer.concat([buf, c]);
+        const start = buf.indexOf(Buffer.from([0xff, 0xd8]));
+        if (start < 0) { if (buf.length > 4e6) finish(new Error('no picture')); return; }
+        // Use the frame's Content-Length if the camera sends one; otherwise look for the end marker.
+        const head = buf.subarray(Math.max(0, start - 300), start).toString('latin1');
+        const len = /Content-Length:\s*(\d+)/i.exec(head);
+        if (len && buf.length >= start + +len[1]) return finish(null, buf.subarray(start, start + +len[1]));
+        if (!len) { const end = buf.indexOf(Buffer.from([0xff, 0xd9]), start + 2); if (end > 0) return finish(null, buf.subarray(start, end + 2)); }
+        if (buf.length > 8e6) finish(new Error('picture too big'));
+      });
+      res.on('end', () => finish(new Error('camera stream ended')));
+    });
+    req.on('timeout', () => finish(new Error('camera timeout')));
+    req.on('error', e => finish(e));
+  });
 }
-setInterval(() => watchPrinter().catch(() => {}), 5000);
+
+// ---------- print history, photos and timelapse ----------
+const DATA_DIR = path.join(__dirname, 'data');
+const PRINTS_DIR = path.join(DATA_DIR, 'prints');
+fs.mkdirSync(PRINTS_DIR, { recursive: true });
+const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+const JOB_FILE = path.join(DATA_DIR, 'job.json');
+let history = [], job = null;
+try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); } catch {}
+try { job = JSON.parse(fs.readFileSync(JOB_FILE, 'utf8')); } catch {}
+const saveHistory = () => fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2));
+const saveJob = () => job ? fs.writeFileSync(JOB_FILE, JSON.stringify(job)) : fs.rmSync(JOB_FILE, { force: true });
+const jobDir = id => path.join(PRINTS_DIR, id);
+const MAX_FRAMES = 360, KEEP_PRINTS = 50;
+
+function startJob(d) {
+  const id = Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+  job = {
+    id, file: d.printFileName, startedAt: Date.now() - (+d.printDuration || 0) * 1000,
+    frames: [], frameGap: 4000, lastFrameAt: 0, lastLayer: -1, almostSent: false, hadError: false,
+  };
+  fs.mkdirSync(jobDir(id), { recursive: true });
+  saveJob();
+}
+
+let capturing = false;
+async function captureFrame(d) {
+  if (capturing || !job) return;
+  const now = Date.now(), layer = +d.printLayer || 0;
+  const newLayer = layer > job.lastLayer;
+  // One picture per layer (at most every few seconds), or every 30s if the printer doesn't report layers.
+  if (!(newLayer && now - job.lastFrameAt >= job.frameGap) && !(layer === 0 && now - job.lastFrameAt >= Math.max(30000, job.frameGap))) return;
+  capturing = true;
+  try {
+    const img = await snapshot();
+    const j = job; if (!j) return;
+    const name = `f${String(j.frames.length ? +j.frames[j.frames.length - 1].slice(1, 7) + 1 : 1).padStart(6, '0')}.jpg`;
+    fs.writeFileSync(path.join(jobDir(j.id), name), img);
+    j.frames.push(name); j.lastFrameAt = now; j.lastLayer = layer;
+    if (j.frames.length > MAX_FRAMES) { // too many: keep every other picture and take them half as often
+      const keep = [];
+      j.frames.forEach((f, i) => { if (i % 2 === 0 || i === j.frames.length - 1) keep.push(f); else fs.rmSync(path.join(jobDir(j.id), f), { force: true }); });
+      j.frames = keep; j.frameGap *= 2;
+    }
+    saveJob();
+  } catch { /* camera busy or off: try again next time */ }
+  finally { capturing = false; }
+}
+
+async function finishJob(result, d) {
+  const j = job; job = null; saveJob();
+  let hasPhoto = false;
+  try {
+    await sleep(3000); // let the print head move out of the way
+    const img = await snapshot();
+    fs.writeFileSync(path.join(jobDir(j.id), 'photo.jpg'), img);
+    const name = `f${String(j.frames.length ? +j.frames[j.frames.length - 1].slice(1, 7) + 1 : 1).padStart(6, '0')}.jpg`;
+    fs.writeFileSync(path.join(jobDir(j.id), name), img); j.frames.push(name);
+    hasPhoto = true;
+  } catch {}
+  const entry = {
+    id: j.id, file: j.file, startedAt: j.startedAt, endedAt: Date.now(), result,
+    durationSec: Math.round((Date.now() - j.startedAt) / 1000),
+    printSec: +d.printDuration || 0,
+    filamentG: Math.round(((+d.estimatedLeftWeight || 0) + (+d.estimatedRightWeight || 0)) * 10) / 10 || null,
+    layers: +d.targetPrintLayer || +d.printLayer || null,
+    frames: j.frames, hasPhoto,
+  };
+  history.unshift(entry);
+  for (const old of history.splice(KEEP_PRINTS)) fs.rmSync(jobDir(old.id), { recursive: true, force: true });
+  saveHistory();
+  return entry;
+}
+
+// ---------- temperature log (last 2 hours) ----------
+const temps = [];
+function logTemps(d) {
+  temps.push([Date.now(), +d.leftTemp || 0, +d.leftTargetTemp || 0, +d.platTemp || 0, +d.platTargetTemp || 0, +d.chamberTemp || 0]);
+  while (temps.length && temps[0][0] < Date.now() - 2 * 3600 * 1000) temps.shift();
+}
+
+// ---------- the watcher: runs every 5 seconds ----------
+const PRINTING = new Set(['printing', 'heating', 'busy', 'calibrate_doing', 'pausing', 'paused']);
+let lastStatus = null, lastFile = '', userPausedAt = 0, userCancelledAt = 0, watching = false;
+const niceName = f => f ? `"${f.replace(/\.(gcode|gx|3mf)$/i, '').trim()}"` : 'Your print';
+
+async function monitor() {
+  if (!isSetUp() || watching) return;
+  watching = true;
+  try {
+    let d;
+    try { d = await getDetail(); } catch { return; } // printer off or unreachable: try again later
+    logTemps(d);
+    const st = d.status, active = PRINTING.has(st);
+    const name = niceName(d.printFileName || lastFile);
+
+    // Print tracking for history and timelapse.
+    if (active && d.printFileName && job && job.file !== d.printFileName) await finishJob('cancelled', d);
+    if (active && d.printFileName && !job) startJob(d);
+    if (job && st === 'error') job.hadError = true;
+    if (job && st === 'printing') await captureFrame(d);
+    let ended = null;
+    if (job && (st === 'completed' || st === 'cancel' || st === 'ready')) {
+      ended = finishJob(st === 'completed' ? 'finished' : st === 'cancel' ? 'cancelled' : job.hadError ? 'failed' : 'stopped', d);
+    }
+
+    // "Almost done" alert.
+    const mins = +settings.almostDoneMinutes || 0;
+    if (job && st === 'printing' && mins > 0 && !job.almostSent && +d.estimatedTime > 0 && +d.estimatedTime <= mins * 60 &&
+        (+d.printProgress || 0) > 0.05 && Date.now() - job.startedAt > 3 * 60 * 1000) {
+      job.almostSent = true; saveJob();
+      const left = Math.max(1, Math.round(+d.estimatedTime / 60));
+      notifyAll({ title: '⏳ Almost done', body: `${name} has about ${left} minute${left === 1 ? '' : 's'} left.` }).catch(() => {});
+    }
+
+    // Alerts when the status changes.
+    if (lastStatus && st !== lastStatus) {
+      if (st === 'completed' && PRINTING.has(lastStatus)) {
+        await ended;
+        notifyAll({ title: '✅ Print finished!', body: `${name} is done. Open Printer Watch to see a photo of it.` }).catch(() => {});
+      } else if (st === 'paused' && lastStatus === 'printing' && Date.now() - userPausedAt > 60000) {
+        notifyAll({ title: '⏸️ Print paused', body: `${name} paused by itself. The filament may have run out.` }).catch(() => {});
+      } else if (st === 'error') {
+        notifyAll({ title: '⚠️ Printer problem', body: `${name} stopped with an error. Check the printer's screen.` }).catch(() => {});
+      } else if (st === 'cancel' && PRINTING.has(lastStatus) && Date.now() - userCancelledAt > 60000) {
+        notifyAll({ title: '✋ Print cancelled', body: `${name} was cancelled.` }).catch(() => {});
+      }
+    }
+    await ended;
+    lastStatus = st; if (d.printFileName) lastFile = d.printFileName;
+  } finally { watching = false; }
+}
+setInterval(() => monitor().catch(e => console.error('watcher:', e.message)), 5000);
+
+// ---------- live adjustments ----------
+// Speed and fans go through the printer's web API; temperatures through its other port (8899).
+function printerCommands(cmds, timeoutMs = 6000) {
+  return new Promise((resolve, reject) => {
+    const sock = net.connect({ host: cfg.printerIp, port: 8899, timeout: timeoutMs });
+    const queue = ['~M601 S1', ...cmds, '~M602']; let text = '', waiting = false;
+    const next = () => {
+      if (!queue.length) { sock.end(); return resolve(text); }
+      waiting = true; sock.write(queue.shift() + '\r\n');
+    };
+    sock.on('connect', next);
+    sock.on('data', d => { text += d; if (waiting && /ok\s*$/i.test(text.trimEnd())) { waiting = false; next(); } });
+    sock.on('timeout', () => { sock.destroy(); reject(new Error('The printer didn\'t answer the temperature change')); });
+    sock.on('error', e => reject(e));
+  });
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v)));
+
+// What spectators may see: no registration codes or network details.
+const PRIVATE_FIELDS = ['flashRegisterCode', 'polarRegisterCode', 'ipAddr', 'macAddr', 'location', 'pid'];
+const publicDetail = d => Object.fromEntries(Object.entries(d).filter(([k]) => !PRIVATE_FIELDS.includes(k)));
+
+const summary = h => ({ ...h, frames: h.frames.length });
+Object.assign(routes, {
+  'GET /api/temps': async () => ({ points: temps }),
+  'GET /api/history': async () => ({
+    current: job ? { id: job.id, file: job.file, startedAt: job.startedAt, frames: job.frames.length, result: 'printing' } : null,
+    items: history.map(summary),
+  }),
+  'POST /api/history/delete': async (req) => {
+    const { id } = await readJson(req);
+    const i = history.findIndex(h => h.id === id);
+    if (i < 0) throw Object.assign(new Error('Not found'), { status: 404 });
+    history.splice(i, 1); saveHistory();
+    fs.rmSync(jobDir(id), { recursive: true, force: true });
+    return { ok: true };
+  },
+  'GET /api/settings': async () => ({ almostDoneMinutes: settings.almostDoneMinutes }),
+  'POST /api/settings': async (req) => {
+    const b = await readJson(req);
+    if (b.almostDoneMinutes !== undefined) settings.almostDoneMinutes = clamp(b.almostDoneMinutes, 0, 120);
+    saveSettings();
+    return { almostDoneMinutes: settings.almostDoneMinutes };
+  },
+  'POST /api/adjust': async (req) => {
+    const b = await readJson(req);
+    const d = await getDetail();
+    if (b.speed !== undefined || b.coolingFan !== undefined || b.chamberFan !== undefined) {
+      await control('printerCtl_cmd', {
+        zAxisCompensation: +d.zAxisCompensation || 0,
+        speed: b.speed !== undefined ? clamp(b.speed, 10, 200) : (+d.printSpeedAdjust || 100),
+        chamberFan: b.chamberFan !== undefined ? clamp(b.chamberFan, 0, 100) : (+d.chamberFanSpeed || 0),
+        coolingFan: b.coolingFan !== undefined ? clamp(b.coolingFan, 0, 100) : (+d.coolingFanSpeed || 0),
+        coolingLeftFan: +d.coolingFanLeftSpeed || 0,
+      });
+    }
+    const cmds = [];
+    if (b.nozzle !== undefined) cmds.push(`~M104 S${clamp(b.nozzle, 0, 280)}`);
+    if (b.bed !== undefined) cmds.push(`~M140 S${clamp(b.bed, 0, 110)}`);
+    if (cmds.length) await printerCommands(cmds);
+    return { ok: true };
+  },
+  'GET /api/viewer': async () => ({ key: settings.viewerKey, address: await tailscaleAddress() }),
+  'POST /api/viewer/reset': async () => {
+    settings.viewerKey = crypto.randomBytes(16).toString('hex'); saveSettings();
+    return { key: settings.viewerKey, address: await tailscaleAddress() };
+  },
+});
+
+// Pictures: a print's finish photo or one timelapse frame.
+function media(res, url) {
+  const id = url.searchParams.get('id') || '', n = url.searchParams.get('n');
+  const entry = history.find(h => h.id === id) || (job && job.id === id ? job : null);
+  if (!entry || !/^[a-z0-9]+$/.test(id)) { res.writeHead(404); return res.end(); }
+  let file;
+  if (n === null || n === 'photo') file = entry.hasPhoto ? 'photo.jpg' : entry.frames[entry.frames.length - 1];
+  else file = entry.frames[+n];
+  if (!file) { res.writeHead(404); return res.end(); }
+  fs.readFile(path.join(jobDir(id), file), (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' });
+    res.end(data);
+  });
+}
+
+// Spectators (the share link) may only watch.
+const VIEWER_OK = new Set(['GET /api/status', 'GET /api/temps']);
+
 
 Object.assign(routes, {
   'GET /api/push/key': async () => ({ publicKey: vapid.publicKey }),
@@ -475,6 +695,7 @@ Object.assign(routes, {
   },
 });
 
+// Only these files are ever served, so config.json and the rest stay private.
 const STATIC = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
@@ -505,17 +726,26 @@ const server = http.createServer(async (req, res) => {
 
   if (!isSetUp()) return send(res, 503, { error: 'Printer Watch isn\'t set up yet. On the home computer, open http://localhost:3999 to set it up.' });
 
-  const denied = checkAccess(req, url);
-  if (denied) {
-    if (denied[0] === 401 && lockedOut(clientIp(req))) return send(res, 429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
-    return send(res, denied[0], { error: denied[1] });
+  const role = roleOf(req, url);
+  if (!role) {
+    if (lockedOut(clientIp(req))) return send(res, 429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
+    return send(res, 401, { error: 'Password needed' });
+  }
+  const key = `${req.method} ${url.pathname}`;
+  if (role === 'viewer' && url.pathname !== '/camera' && url.pathname !== '/api/thumb' && !VIEWER_OK.has(key)) {
+    return send(res, 403, { error: 'This link can only watch the printer.' });
   }
 
   if (url.pathname === '/camera') return proxyCamera(req, res);
   if (url.pathname === '/api/thumb') return thumb(res, url.searchParams.get('file') || '');
-  const route = routes[`${req.method} ${url.pathname}`];
+  if (url.pathname === '/api/media') return media(res, url);
+  const route = routes[key];
   if (route) {
-    try { send(res, 200, await route(req, url)); }
+    try {
+      const out = await route(req, url);
+      if (role === 'viewer' && out.detail) return send(res, 200, { detail: publicDetail(out.detail), queue: [], role });
+      send(res, 200, { ...out, role });
+    }
     catch (e) {
       const offline = e.name === 'TimeoutError' || e.cause?.code === 'ECONNREFUSED' || e.cause?.code === 'EHOSTUNREACH' || e.message === 'fetch failed';
       send(res, e.status || (offline ? 504 : 500), { error: offline ? `Can't reach the printer at ${cfg.printerIp}. Is it on and on the same Wi-Fi?` : e.message });
