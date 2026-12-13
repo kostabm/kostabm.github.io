@@ -126,6 +126,8 @@
       <button id="lightBtn">💡 Light</button>
       <button id="camRetry">🔄 Reload camera</button>
       <button id="fullBtn">⛶ Full screen</button>
+      <button id="alertBtn">🔕 Alerts: off</button>
+      <button id="testAlertBtn" hidden>Send a test alert</button>
     </div>
   </section>
 
@@ -492,6 +494,52 @@ async function upload(file) {
   xhr.onerror = () => { $('prog').style.display = 'none'; $('uploadName').textContent = ''; toast('Upload failed: lost connection', true); };
   xhr.send(file);
 }
+
+// ---------- alerts (notifications on your phone) ----------
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg = null, alertSub = null;
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(async r => { swReg = r; alertSub = await r.pushManager?.getSubscription().catch(() => null); showAlertState(); }).catch(() => {});
+}
+const alertsOn = () => !!alertSub && window.Notification && Notification.permission === 'granted';
+function showAlertState() {
+  $('alertBtn').textContent = alertsOn() ? '🔔 Alerts: on' : '🔕 Alerts: off';
+  $('alertBtn').className = alertsOn() ? 'go' : '';
+  $('testAlertBtn').hidden = !alertsOn();
+}
+const keyBytes = k => { const b = atob(k.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+
+$('alertBtn').onclick = async () => {
+  if (!pushSupported) {
+    if (isIOS && !isStandalone) return ask('Add Printer Watch to your Home Screen first', "On iPhone, alerts only work from the Home Screen app. Tap Share, then Add to Home Screen. Then open Printer Watch from your Home Screen and tap Alerts again.", { yes: 'Got it' });
+    return toast("This browser can't show alerts. On iPhone, update to the newest iOS.", true);
+  }
+  if (alertsOn()) {
+    const end = alertSub.endpoint;
+    await alertSub.unsubscribe().catch(() => {}); alertSub = null; showAlertState();
+    api('/api/push/unsubscribe', { endpoint: end }).catch(() => {});
+    return toast('Alerts off');
+  }
+  // Ask first, straight from the tap, because iPhone only allows asking right after a tap.
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return toast('Alerts are blocked. Turn on notifications for Printer Watch in your phone\'s Settings, then try again.', true);
+  try {
+    const { publicKey } = await api('/api/push/key');
+    const reg = swReg || await navigator.serviceWorker.ready;
+    const old = await reg.pushManager.getSubscription();
+    if (old) await old.unsubscribe();
+    alertSub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+    await api('/api/push/subscribe', { subscription: alertSub.toJSON() });
+    showAlertState();
+    toast("Alerts on! You'll get a notification when a print finishes.");
+  } catch (e) { alertSub = null; showAlertState(); toast(e.message || 'Could not turn on alerts', true); }
+};
+$('testAlertBtn').onclick = async () => {
+  try { await api('/api/push/test', { endpoint: alertSub.endpoint }); toast('Test sent. It should pop up in a few seconds.'); }
+  catch (e) { toast(e.message, true); }
+};
 
 // ---------- start ----------
 function start() {

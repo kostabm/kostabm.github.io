@@ -9,6 +9,9 @@ A web page for your FlashForge Adventurer 5M Pro. It lets you:
 - send a new file and print it, queue it, or just save it on the printer
 - start any file already on the printer, or switch from the current print to another one
 - line up a queue of prints, then start the next one once you've cleared the bed
+- get a notification on your phone when a print finishes, pauses by itself (like running
+  out of filament), or hits an error. On iPhone: add Printer Watch to your Home Screen,
+  open it from there, and tap **Alerts**.
 
 ## Why it runs on your computer
 

@@ -46,7 +46,7 @@ Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyCon
 
 # 3. Download Printer Watch (your settings in config.json are kept)
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-$files = 'server.js', 'index.html', 'setup.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'start-windows.bat'
+$files = 'server.js', 'index.html', 'setup.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'start-windows.bat'
 foreach ($f in $files) {
   Invoke-WebRequest -UseBasicParsing -Uri "$base/$f" -OutFile (Join-Path $dir $f)
 }

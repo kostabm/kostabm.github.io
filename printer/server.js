@@ -263,6 +263,8 @@ const routes = {
     const { action } = await readJson(req);
     const map = { pause: 'pause', resume: 'continue', cancel: 'cancel' };
     if (!map[action]) throw Object.assign(new Error('Unknown action'), { status: 400 });
+    if (action === 'pause') userPausedAt = Date.now();
+    if (action === 'cancel') userCancelledAt = Date.now();
     await control('jobCtl_cmd', { jobID: '', action: map[action] });
     return { ok: true };
   },
@@ -282,6 +284,7 @@ const routes = {
     const d = await getDetail();
     if (ACTIVE.has(d.status)) {
       if (!replace) throw Object.assign(new Error('The printer is busy. Use "Switch to this" to cancel the current print first.'), { status: 409 });
+      userCancelledAt = Date.now();
       await control('jobCtl_cmd', { jobID: '', action: 'cancel' });
       await sleep(3000);
       await waitForIdle();
@@ -349,12 +352,136 @@ async function thumb(res, file) {
 }
 
 // Only these files are ever served, so config.json and the rest stay private.
+// ---------- phone alerts (Web Push) ----------
+// The home computer watches the printer and sends a notification to your phone when a
+// print finishes, pauses by itself, or hits an error. It uses the standard Web Push
+// system (Apple's on iPhone), encrypted so only your phone can read it.
+const VAPID_FILE = path.join(__dirname, 'vapid.json');
+const SUBS_FILE = path.join(__dirname, 'push.json');
+const b64u = buf => Buffer.from(buf).toString('base64url');
+
+let vapid;
+try { vapid = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8')); } catch {}
+if (!vapid) {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  vapid = { privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }), publicKey: b64u(publicKey.export({ type: 'spki', format: 'der' }).subarray(-65)) };
+  fs.writeFileSync(VAPID_FILE, JSON.stringify(vapid, null, 2));
+}
+let subs = [];
+try { subs = JSON.parse(fs.readFileSync(SUBS_FILE, 'utf8')); } catch {}
+const saveSubs = () => fs.writeFileSync(SUBS_FILE, JSON.stringify(subs, null, 2));
+
+const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
+
+// Encrypt a message for one phone (RFC 8291, aes128gcm).
+function encryptPush(sub, payload) {
+  const uaPublic = Buffer.from(sub.keys.p256dh, 'base64url');
+  const authSecret = Buffer.from(sub.keys.auth, 'base64url');
+  const ecdh = crypto.createECDH('prime256v1');
+  const asPublic = ecdh.generateKeys();
+  const shared = ecdh.computeSecret(uaPublic);
+  const prkKey = hmac(authSecret, shared);
+  const ikm = hmac(prkKey, Buffer.concat([Buffer.from('WebPush: info\0'), uaPublic, asPublic, Buffer.from([1])]));
+  const salt = crypto.randomBytes(16);
+  const prk = hmac(salt, ikm);
+  const cek = hmac(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01', 'binary')).subarray(0, 16);
+  const nonce = hmac(prk, Buffer.from('Content-Encoding: nonce\0\x01', 'binary')).subarray(0, 12);
+  const cipher = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const body = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const header = Buffer.alloc(21); salt.copy(header, 0); header.writeUInt32BE(4096, 16); header[20] = asPublic.length;
+  return Buffer.concat([header, asPublic, body]);
+}
+
+// Prove to the push service that this computer is the one the phone signed up with (RFC 8292).
+function vapidAuth(endpoint) {
+  const aud = new URL(endpoint).origin;
+  const head = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const body = b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://kostabm.github.io/printer/' }));
+  const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key: vapid.privateKey, dsaEncoding: 'ieee-p1363' });
+  return `vapid t=${head}.${body}.${b64u(sig)}, k=${vapid.publicKey}`;
+}
+
+async function sendPush(sub, message) {
+  const res = await fetch(sub.endpoint, {
+    method: 'POST',
+    headers: { Authorization: vapidAuth(sub.endpoint), TTL: '86400', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' },
+    body: encryptPush(sub, JSON.stringify(message)),
+    signal: AbortSignal.timeout(15000),
+  });
+  return res.status;
+}
+
+async function notifyAll(message) {
+  if (!subs.length) return 0;
+  let sent = 0;
+  for (const sub of [...subs]) {
+    try {
+      const status = await sendPush(sub, message);
+      if (status === 404 || status === 410) { subs = subs.filter(s => s.endpoint !== sub.endpoint); saveSubs(); }
+      else if (status < 300) sent++;
+      else console.error(`Alert not sent (push service said ${status})`);
+    } catch (e) { console.error('Alert not sent:', e.message); }
+  }
+  console.log(`Sent alert "${message.title}" to ${sent} phone(s)`);
+  return sent;
+}
+
+// Watch the printer and send alerts when something happens.
+const PRINTING = new Set(['printing', 'heating', 'busy', 'calibrate_doing', 'pausing', 'paused']);
+let lastStatus = null, lastFile = '', userPausedAt = 0, userCancelledAt = 0;
+async function watchPrinter() {
+  if (!isSetUp() || !subs.length) { lastStatus = null; return; }
+  let d;
+  try { d = await getDetail(); } catch { return; } // printer off or unreachable: try again later
+  const st = d.status, file = d.printFileName || lastFile;
+  if (lastStatus && st !== lastStatus) {
+    const name = file ? `"${file.replace(/\.(gcode|gx|3mf)$/i, '').trim()}"` : 'Your print';
+    if (st === 'completed' && PRINTING.has(lastStatus)) {
+      await notifyAll({ title: '✅ Print finished!', body: `${name} is done. Take it off the bed.` });
+    } else if (st === 'paused' && lastStatus === 'printing' && Date.now() - userPausedAt > 60000) {
+      await notifyAll({ title: '⏸️ Print paused', body: `${name} paused by itself. The filament may have run out.` });
+    } else if (st === 'error') {
+      await notifyAll({ title: '⚠️ Printer problem', body: `${name} stopped with an error. Check the printer's screen.` });
+    } else if (st === 'cancel' && PRINTING.has(lastStatus) && Date.now() - userCancelledAt > 60000) {
+      await notifyAll({ title: '✋ Print cancelled', body: `${name} was cancelled.` });
+    }
+  }
+  lastStatus = st; if (d.printFileName) lastFile = d.printFileName;
+}
+setInterval(() => watchPrinter().catch(() => {}), 5000);
+
+Object.assign(routes, {
+  'GET /api/push/key': async () => ({ publicKey: vapid.publicKey }),
+  'POST /api/push/subscribe': async (req) => {
+    const { subscription } = await readJson(req);
+    if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth || !/^https:\/\//.test(subscription.endpoint)) throw Object.assign(new Error('Bad subscription'), { status: 400 });
+    subs = subs.filter(s => s.endpoint !== subscription.endpoint);
+    subs.push({ endpoint: subscription.endpoint, keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth } });
+    saveSubs();
+    return { ok: true };
+  },
+  'POST /api/push/unsubscribe': async (req) => {
+    const { endpoint } = await readJson(req);
+    subs = subs.filter(s => s.endpoint !== endpoint); saveSubs();
+    return { ok: true };
+  },
+  'POST /api/push/test': async (req) => {
+    const { endpoint } = await readJson(req);
+    const sub = subs.find(s => s.endpoint === endpoint);
+    if (!sub) throw Object.assign(new Error('Alerts aren\'t turned on for this phone. Turn them on again.'), { status: 404 });
+    const status = await sendPush(sub, { title: '🔔 Test alert', body: 'Alerts work! You\'ll get one like this when a print finishes.' });
+    if (status >= 300) throw new Error(`The notification service refused it (${status}). Turn alerts off and on again.`);
+    return { ok: true };
+  },
+});
+
 const STATIC = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
 };
 
 const server = http.createServer(async (req, res) => {
