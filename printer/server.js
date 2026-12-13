@@ -23,6 +23,8 @@ const cfg = {
   password: process.env.PASSWORD || fileCfg.password || '',
   apiPort: Number(fileCfg.apiPort || 8898),
   cameraUrl: fileCfg.cameraUrl || '',
+  // Websites allowed to use this app from the internet (the page on your GitHub site).
+  allowedOrigins: fileCfg.allowedOrigins || ['https://kostabm.github.io'],
 };
 const missing = ['printerIp', 'serialNumber', 'checkCode'].filter(k => !cfg[k]);
 if (missing.length) {
@@ -152,14 +154,82 @@ function readBody(req, limit = 512 * 1024 * 1024) {
 }
 const readJson = async req => { const b = await readBody(req, 1024 * 1024); return b.length ? JSON.parse(b) : {}; };
 
-function authorized(req) {
-  if (!cfg.password) return true;
-  const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
-  if (!m) return false;
-  const pass = Buffer.from(m[1], 'base64').toString().split(':').slice(1).join(':');
-  const a = crypto.createHash('sha256').update(pass).digest();
-  const b = crypto.createHash('sha256').update(cfg.password).digest();
-  return crypto.timingSafeEqual(a, b);
+// ---------- password, login tokens and lockout ----------
+// The token is made from the password plus a random secret kept on this computer,
+// so changing the password signs everyone out.
+const SECRET_FILE = path.join(__dirname, '.secret');
+let secret;
+try { secret = fs.readFileSync(SECRET_FILE, 'utf8').trim(); } catch {}
+if (!secret) { secret = crypto.randomBytes(32).toString('hex'); fs.writeFileSync(SECRET_FILE, secret); }
+const TOKEN = cfg.password ? crypto.createHmac('sha256', secret).update(cfg.password).digest('hex') : '';
+
+const same = (a, b) => {
+  const x = crypto.createHash('sha256').update(String(a)).digest();
+  const y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+
+function clientIp(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+}
+
+// Is this request coming straight from a device on the home network (not through the internet)?
+function fromHome(req) {
+  if (req.headers['x-forwarded-for'] || req.headers['tailscale-funnel-request']) return false;
+  const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  return ip === '127.0.0.1' || ip === '::1' || /^10\./.test(ip) || /^192\.168\./.test(ip) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^f[cd]/i.test(ip) || /^fe80:/i.test(ip);
+}
+
+// After 8 wrong passwords from one address, wait 15 minutes.
+const failures = new Map();
+function lockedOut(ip) {
+  const f = failures.get(ip);
+  if (f && Date.now() - f.first > 15 * 60 * 1000) { failures.delete(ip); return false; }
+  return !!f && f.count >= 8;
+}
+function recordFailure(ip) {
+  const f = failures.get(ip) || { count: 0, first: Date.now() };
+  f.count++; failures.set(ip, f);
+}
+
+// Returns null if OK, or [status, message] if not.
+function checkAccess(req, url) {
+  if (!cfg.password) {
+    return fromHome(req) ? null
+      : [403, 'Printer Watch needs a password before it can be used from outside your home. Add one to config.json and restart it.'];
+  }
+  const token = req.headers['x-token'] || url.searchParams.get('token') || '';
+  return token && same(token, TOKEN) ? null : [401, 'Password needed'];
+}
+
+async function login(req, res) {
+  const ip = clientIp(req);
+  if (lockedOut(ip)) return send(res, 429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
+  let body = {};
+  try { body = await readJson(req); } catch {}
+  if (!cfg.password) {
+    if (fromHome(req)) return send(res, 200, { token: '' });
+    return send(res, 403, { error: 'Printer Watch needs a password before it can be used from outside your home. Add one to config.json and restart it.' });
+  }
+  if (!same(body.password || '', cfg.password)) {
+    recordFailure(ip);
+    await sleep(800);
+    return send(res, 401, { error: 'Wrong password' });
+  }
+  failures.delete(ip);
+  send(res, 200, { token: TOKEN });
+}
+
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && cfg.allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Token');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
 }
 
 function proxyCamera(req, res) {
@@ -270,15 +340,37 @@ async function thumb(res, file) {
   } catch { res.writeHead(404); res.end(); }
 }
 
-const PUBLIC = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+// Only these files are ever served, so config.json and the rest stay private.
+const STATIC = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+};
 
 const server = http.createServer(async (req, res) => {
-  if (!authorized(req)) {
-    res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="Printer Watch"' });
-    return res.end('Password needed');
-  }
   const url = new URL(req.url, 'http://x');
+  cors(req, res);
+  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+
+  const stat = req.method === 'GET' && STATIC[url.pathname];
+  if (stat) {
+    return fs.readFile(path.join(__dirname, stat[0]), (err, data) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': stat[1], 'Cache-Control': 'no-cache' });
+      res.end(data);
+    });
+  }
+  if (url.pathname === '/api/ping') return send(res, 200, { ok: true, app: 'printer-watch', needsPassword: !!cfg.password });
+  if (url.pathname === '/api/login' && req.method === 'POST') return login(req, res);
+
+  const denied = checkAccess(req, url);
+  if (denied) {
+    if (denied[0] === 401 && lockedOut(clientIp(req))) return send(res, 429, { error: 'Too many wrong passwords. Try again in 15 minutes.' });
+    return send(res, denied[0], { error: denied[1] });
+  }
+
   if (url.pathname === '/camera') return proxyCamera(req, res);
   if (url.pathname === '/api/thumb') return thumb(res, url.searchParams.get('file') || '');
   const route = routes[`${req.method} ${url.pathname}`];
@@ -290,14 +382,7 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  if (req.method !== 'GET') { res.writeHead(404); return res.end(); }
-  const file = path.join(PUBLIC, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
-  if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(404); return res.end(); }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
-    res.end(data);
-  });
+  res.writeHead(404); res.end('Not found');
 });
 
 server.listen(cfg.port, () => {
@@ -306,5 +391,7 @@ server.listen(cfg.port, () => {
   console.log(`Printer Watch is running.`);
   console.log(`  On this computer:   http://localhost:${cfg.port}`);
   for (const ip of ips) console.log(`  On your phone/other: http://${ip}:${cfg.port}`);
-  console.log(`  Printer: ${cfg.printerIp}${cfg.password ? '   (password on)' : ''}`);
+  console.log(`  Printer: ${cfg.printerIp}`);
+  if (cfg.password) console.log(`  Password is on. To use it from anywhere, see "Use it from anywhere" in README.md.`);
+  else console.log(`  No password set, so it only works on your home Wi-Fi. Add one to config.json to use it from anywhere.`);
 });

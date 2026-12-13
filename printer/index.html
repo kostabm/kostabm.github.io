@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Printer Watch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0d17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Printer">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   [hidden]{display:none!important}
@@ -79,13 +86,32 @@
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog h3{margin-bottom:8px}dialog p{color:var(--dim);font-size:14px;margin-bottom:16px;line-height:1.45}
   dialog .row{display:flex;gap:8px;justify-content:flex-end}
+  #login{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+  #login form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+  #login h1{font-size:26px;margin-bottom:4px}
+  #login p{color:var(--dim);font-size:14px;line-height:1.45}
+  #login label{font-size:13px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
+  #login input{font:inherit;font-size:16px;background:#0f1226;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px}
+  #login .err{color:#ffb3bd;font-size:14px;min-height:1em}
+  .conn button{padding:4px 9px;font-size:12px}
   .nextbox{background:#0f1226;border-radius:10px;padding:10px;margin-bottom:10px;font-size:14px;color:var(--dim)}
 </style>
 </head>
 <body>
+<div id="login" hidden>
+  <form id="loginForm">
+    <h1><span style="background:linear-gradient(90deg,var(--green),var(--purple),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent">Printer Watch</span></h1>
+    <p id="loginIntro">Enter your password to see the printer.</p>
+    <label id="addrRow">Home address (from Tailscale)<input id="addr" type="text" inputmode="url" spellcheck="false" placeholder="https://your-computer.your-name.ts.net" autocomplete="url" autocapitalize="off"></label>
+    <label id="pwRow">Password<input id="pw" type="password" autocomplete="current-password"></label>
+    <div class="err" id="loginErr"></div>
+    <button class="big go" type="submit" id="loginBtn">Open</button>
+  </form>
+</div>
+
 <header>
   <h1><span>Printer Watch</span></h1>
-  <div class="conn"><div class="dot" id="dot"></div><span id="connText">Connecting…</span></div>
+  <div class="conn"><div class="dot" id="dot"></div><span id="connText">Connecting…</span><button id="signOut" hidden>Sign out</button></div>
 </header>
 
 <main>
@@ -170,12 +196,63 @@ const ACTIVE = ['printing','paused','pausing','heating','busy','calibrate_doing'
 const IDLE = ['ready','completed','cancel'];
 const isActive = () => ACTIVE.includes(detail.status);
 
+// When this page is opened from the Printer Watch app itself, it talks to it directly.
+// When it's opened from kostabm.github.io, it talks to your home computer through the
+// address you type in once (saved on this phone).
+const HOSTED = /(^|\.)github\.io$/.test(location.hostname);
+let BASE = HOSTED ? (localStorage.getItem('pw_base') || '') : '';
+let TOKEN = localStorage.getItem('pw_token' + (HOSTED ? '' : '_local')) || '';
+const saveToken = t => { TOKEN = t; localStorage.setItem('pw_token' + (HOSTED ? '' : '_local'), t); };
+const withToken = u => TOKEN ? u + (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(TOKEN) : u;
+
+class AuthError extends Error {}
 async function api(path, body) {
-  const res = await fetch(path, body === undefined ? {} : { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const headers = TOKEN ? { 'X-Token': TOKEN } : {};
+  const opts = body === undefined ? { headers } : { method:'POST', headers:{ ...headers, 'Content-Type':'application/json' }, body:JSON.stringify(body) };
+  let res;
+  try { res = await fetch(BASE + path, opts); }
+  catch { throw new Error(HOSTED ? "Can't reach your home computer. Is it on, with Printer Watch and Tailscale running?" : 'Lost connection to Printer Watch'); }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { showLogin(); throw new AuthError('Password needed'); }
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
   return data;
 }
+
+// ---------- sign in ----------
+let started = false;
+function showLogin(msg) {
+  $('login').hidden = false;
+  $('addrRow').hidden = !HOSTED;
+  $('loginIntro').textContent = HOSTED
+    ? 'Enter the address of the Printer Watch app at home and its password. This phone remembers them.'
+    : 'Enter your password to see the printer.';
+  if (HOSTED && BASE) $('addr').value = BASE;
+  $('loginErr').textContent = msg || '';
+  camImg.src = '';
+}
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
+  try {
+    if (HOSTED) {
+      let a = $('addr').value.trim().replace(/\/+$/, '');
+      if (!/^https?:\/\//i.test(a)) a = 'https://' + a;
+      BASE = a;
+    }
+    let res;
+    try { res = await fetch(BASE + '/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: $('pw').value }) }); }
+    catch { throw new Error(HOSTED ? "Can't reach that address. Check it, and that Printer Watch and Tailscale Funnel are running at home." : 'Lost connection to Printer Watch'); }
+    const data = await res.json().catch(() => null);
+    if (!data) throw new Error("That address isn't Printer Watch. Check it and try again.");
+    if (!res.ok) throw new Error(data.error || 'Could not sign in');
+    if (HOSTED) localStorage.setItem('pw_base', BASE);
+    saveToken(data.token);
+    $('pw').value = ''; $('login').hidden = true;
+    start();
+  } catch (err) { $('loginErr').textContent = err.message; }
+  finally { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Open'; }
+};
+$('signOut').onclick = () => { saveToken(''); showLogin(); };
 
 let toastTimer;
 function toast(msg, err) {
@@ -199,7 +276,7 @@ function ask(title, text, { yes = 'OK', danger = false, leveling = null } = {}) 
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const thumbUrl = f => '/api/thumb?file=' + encodeURIComponent(f);
+const thumbUrl = f => BASE + withToken('/api/thumb?file=' + encodeURIComponent(f));
 function dur(s) {
   s = Math.max(0, Math.round(+s || 0)); if (!s) return '—';
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
@@ -214,6 +291,7 @@ async function poll() {
     detail = data.detail; queue = data.queue; online = true;
     $('dot').className = 'dot ok'; $('connText').textContent = 'Connected';
   } catch (e) {
+    if (e instanceof AuthError) return;
     online = false;
     $('dot').className = 'dot bad'; $('connText').textContent = e.message.length < 70 ? e.message : 'Printer offline';
   }
@@ -281,7 +359,8 @@ const camImg = $('camImg');
 let camFails = 0;
 function startCamera() {
   $('camMsg').hidden = false; $('camMsg').textContent = 'Starting camera…'; $('liveTag').hidden = true;
-  camImg.src = '/camera?t=' + Date.now();
+  if (!$('login').hidden) return;
+  camImg.src = BASE + withToken('/camera?t=' + Date.now());
 }
 camImg.onload = () => { camFails = 0; $('camMsg').hidden = true; $('liveTag').hidden = false; };
 camImg.onerror = async () => {
@@ -294,12 +373,12 @@ camImg.onerror = async () => {
 $('camRetry').onclick = () => { camFails = 0; startCamera(); };
 $('fullBtn').onclick = () => { const c = $('cam'); (c.requestFullscreen || c.webkitRequestFullscreen)?.call(c); };
 // Stop streaming while the tab is hidden, so a phone in your pocket doesn't use data.
-document.addEventListener('visibilitychange', () => { if (document.hidden) camImg.src = ''; else startCamera(); });
+document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden) camImg.src = ''; else { poll(); startCamera(); } });
 
 // ---------- files ----------
 async function loadFiles() {
   try { files = (await api('/api/files')).files; }
-  catch (e) { files = null; $('fileList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  catch (e) { if (e instanceof AuthError) return; files = null; $('fileList').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   renderFiles();
 }
 let lastFilesKey = '';
@@ -398,11 +477,13 @@ async function upload(file) {
   $('uploadName').textContent = `Sending ${file.name}…`;
   $('prog').style.display = 'block'; $('progFill').style.width = '0';
   const xhr = new XMLHttpRequest();
-  xhr.open('POST', '/api/upload?' + params);
+  xhr.open('POST', BASE + '/api/upload?' + params);
+  if (TOKEN) xhr.setRequestHeader('X-Token', TOKEN);
   xhr.upload.onprogress = e => { if (e.lengthComputable) $('progFill').style.width = (e.loaded / e.total * 100) + '%'; };
   xhr.onload = () => {
     $('prog').style.display = 'none';
     let data = {}; try { data = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 401) { $('uploadName').textContent = ''; return showLogin(); }
     if (xhr.status !== 200) { $('uploadName').textContent = ''; return toast(data.error || 'Upload failed', true); }
     $('uploadName').textContent = `✓ ${file.name} ${after === 'now' ? 'is printing' : after === 'queue' ? 'is in the queue' : 'is saved on the printer'}`;
     if (data.queue) queue = data.queue;
@@ -413,9 +494,16 @@ async function upload(file) {
 }
 
 // ---------- start ----------
-poll(); setInterval(poll, 2000);
-loadFiles(); setInterval(() => { if (!document.hidden) loadFiles(); }, 30000);
-startCamera();
+function start() {
+  $('signOut').hidden = !(HOSTED || TOKEN);
+  startCamera(); poll(); loadFiles();
+  if (started) return;
+  started = true;
+  setInterval(() => { if (!document.hidden && $('login').hidden) poll(); }, 2000);
+  setInterval(() => { if (!document.hidden && $('login').hidden) loadFiles(); }, 30000);
+}
+if (HOSTED && !BASE) showLogin();
+else start();
 </script>
 </body>
 </html>
