@@ -33,11 +33,17 @@ let room = localStorage.getItem('gb-room') || 'all', unsubProf = null;
 const subs = new Map();   // room -> {msgs, first, unsub}: both rooms stay live so switching is instant
 const drafts = {};
 const msgsOf = r => (subs.get(r) || {}).msgs || [];
-let adminOpen = false, unsubAdmin = [], pending = [], members = [], reports = [], emails = new Map();
+let adminScope = '', adminOpen = false, unsubAdmin = [], pending = [], members = [], reports = [], emails = new Map();
 let menuFor = null;
 
 const isAdmin = () => !!user && (user.email || '').toLowerCase() === ADMIN_EMAIL && user.emailVerified;
 const teamRoom = t => 'team-' + t;
+// Privileges the admin hands out: moderators (everyone), team captains (their own team), muted (read-only).
+const isMod = () => isAdmin() || (!!prof && prof.status === 'approved' && prof.mod === true);
+const isCaptain = () => !!prof && prof.status === 'approved' && prof.captain === true && prof.team > 0;
+const canManage = () => isMod() || isCaptain();
+const shielded = u => u.admin === true || u.mod === true;
+const manageBtn = () => canManage() ? `<button data-a="admin" class="adm">🛡️ ${isAdmin() ? 'Admin' : isMod() ? 'Moderate' : 'My team'}${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : '';
 const roomLabel = r => r === 'all' ? '🌎 All teams' : '🤖 Team ' + r.slice(5);
 const toast = (h) => window.toast ? window.toast(h) : alert(h.replace(/<[^>]+>/g, ''));
 const visible = () => !box.hidden && !document.hidden;
@@ -58,7 +64,7 @@ function badges() {
     const b = box.querySelector(`.cswitch [data-room="${r}"] .ub`);
     if (b) b.textContent = n ? (n > 99 ? '99+' : n) : '';
   }
-  navDot(total > 0 || (isAdmin() && pending.length > 0));
+  navDot(total > 0 || (canManage() && pending.length > 0));
 }
 
 export function start() {
@@ -90,8 +96,10 @@ export function start() {
       }
       if (prof && prof.status === 'approved') {
         ensureRooms();
-        if (isAdmin() && !unsubAdmin.length) startAdmin();
-      } else { stopMsgs(); }
+        if (isAdmin() && !prof.admin) F.updateDoc(F.doc(db, 'users', u.uid), {admin: true}).catch(e => console.warn(e));   // marks the admin so nobody else can act on them
+        const scope = isMod() ? 'mod' : isCaptain() ? 'cap' : '';
+        if (scope !== adminScope) { stopAdmin(); adminScope = scope; if (scope) startAdmin(); else adminOpen = false; }
+      } else { stopMsgs(); stopAdmin(); adminScope = ''; }
       if (was === 'pending' && prof && prof.status === 'approved') toast('🎉 <b>You\'re approved!</b> Welcome to the chat.');
       draw();
     }, err => { profLoaded = true; prof = null; console.warn(err); draw(); });
@@ -237,7 +245,7 @@ function drawChat() {
   const both = myRooms().length > 1;
   const head = !both ? `<div class="cswitch one"><button data-room="all" class="on"><span>🌎 All teams</span><small>Everyone</small><b class="ub"></b></button></div>
     <div class="cpeek">Guests chat here with everyone. Team chats are for students, coaches and parents.</div>
-    <div class="cme"><span>${esc(prof.name)} <span class="ptag guest">${ROLES.guest}</span></span>
+    <div class="cme"><span>${esc(prof.name)} <span class="ptag guest">${ROLES.guest}</span></span>${manageBtn()}
       <button data-a="out" class="link">Sign out</button></div>` : `<div class="cswitch" role="tablist" aria-label="Chat rooms">
       <button role="tab" data-room="${mine}" class="${room === mine ? 'on' : ''}"><span>🤖 My team</span><small>${prof.team}${prof.teamName ? ' · ' + esc(prof.teamName) : ''}</small><b class="ub"></b></button>
       <button role="tab" data-room="all" class="${room === 'all' ? 'on' : ''}"><span>🌎 All teams</span><small>Everyone</small><b class="ub"></b></button>
@@ -245,8 +253,7 @@ function drawChat() {
     </div>
     ${extra ? `<div class="cpeek">👀 Viewing <b>Team ${extra.slice(5)}</b>'s private room <button data-room="${mine}" class="link">Back to my team</button></div>` : ''}
     <div class="cme"><span>${esc(prof.name)}</span><select data-role class="rolesel" aria-label="Show a tag next to your name">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(prof) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
-      ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">
-      <button data-a="admin" class="adm">🛡️ Admin${pending.length + reports.length ? ` <b>${pending.length + reports.length}</b>` : ''}</button>` : ''}
+      ${isAdmin() ? `<input data-a="anyroom" class="anyroom" placeholder="Team # room" inputmode="numeric" aria-label="Open any team's room">` : ''}${manageBtn()}
       <button data-a="out" class="link">Sign out</button></div>`;
   if (view !== 'chat:' + room) {
     const old = box.querySelector('form[data-f=send] input');
@@ -262,6 +269,13 @@ function drawChat() {
     renderMsgs(true);
     if (visible()) shown();
   } else box.querySelector('.ctop').innerHTML = head;
+  // muted: can read, can't post
+  const inp = box.querySelector('form[data-f=send] input'), sb = box.querySelector('form[data-f=send] button');
+  if (inp) {
+    if (!inp.dataset.ph) inp.dataset.ph = inp.placeholder;
+    inp.disabled = sb.disabled = !!prof.muted;
+    inp.placeholder = prof.muted ? '🔇 A moderator has muted you. You can still read.' : inp.dataset.ph;
+  }
   badges();
   drawAdmin();
 }
@@ -324,7 +338,7 @@ function renderMsgs(force) {
     const sep = day !== lastDay ? `<div class="cday">${d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})}</div>` : '';
     const cont = m.uid === lastUid && !sep;
     lastUid = m.uid; lastDay = day;
-    const menu = menuFor === m.id ? `<div class="mmenu">${!mine ? '<button data-act="report">🚩 Report</button>' : ''}${mine || isAdmin() ? '<button data-act="del">🗑️ Delete</button>' : ''}<button data-act="close">Cancel</button></div>` : '';
+    const menu = menuFor === m.id ? `<div class="mmenu">${!mine ? '<button data-act="report">🚩 Report</button>' : ''}${mine || isMod() || (isCaptain() && room === teamRoom(prof.team)) ? '<button data-act="del">🗑️ Delete</button>' : ''}<button data-act="close">Cancel</button></div>` : '';
     return `${sep}<div class="m${mine ? ' mine' : ''}${cont ? ' cont' : ''}" data-id="${esc(m.id)}">
       ${cont ? '' : `<div class="mh"><b>${esc(m.name)}</b>${roleTag(m)}${m.team ? `<span class="tb" title="${esc(m.teamName || '')}">${esc(m.team)}${m.teamName ? ' · ' + esc(m.teamName) : ''}</span>` : ''}${isAdmin() && emails.has(m.uid) ? `<small>${esc(emails.get(m.uid))}</small>` : ''}</div>`}
       <div class="mb"><span class="mt">${esc(clean(m.text || ''))}</span><time>${when(m)}</time><button class="mm" data-menu="${esc(m.id)}" aria-label="Message options">⋯</button></div>${menu}</div>`;
@@ -356,42 +370,98 @@ async function send(input) {
 // ---------- admin ----------
 function startAdmin() {
   stopAdmin();
+  const mod = isMod();
   unsubAdmin.push(F.onSnapshot(F.collection(db, 'users'), snap => {
-    const all = snap.docs.map(d => ({uid: d.id, ...d.data({serverTimestamps: 'estimate'})}));
+    let all = snap.docs.map(d => ({uid: d.id, ...d.data({serverTimestamps: 'estimate'})}));
+    if (!mod) all = all.filter(u => u.team === prof.team);   // captains manage their own team
     pending = all.filter(u => u.status === 'pending').sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
     members = all.filter(u => u.status !== 'pending').sort((a, b) => a.team - b.team || a.name.localeCompare(b.name));
-    all.forEach(u => { if (!emails.has(u.uid)) { emails.set(u.uid, ''); F.getDoc(F.doc(db, 'private', u.uid)).then(p => { emails.set(u.uid, p.exists() ? p.data().email : ''); drawAdmin(); }).catch(() => {}); } });
+    if (isAdmin()) all.forEach(u => { if (!emails.has(u.uid)) { emails.set(u.uid, ''); F.getDoc(F.doc(db, 'private', u.uid)).then(p => { emails.set(u.uid, p.exists() ? p.data().email : ''); drawAdmin(); }).catch(() => {}); } });
     if (view.startsWith('chat')) drawChat();
   }, e => console.warn(e)));
-  unsubAdmin.push(F.onSnapshot(F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc')), snap => {
-    reports = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})}));
+  const rq = mod ? F.query(F.collection(db, 'reports'), F.orderBy('at', 'desc'))
+    : F.query(F.collection(db, 'reports'), F.where('room', '==', teamRoom(prof.team)));
+  unsubAdmin.push(F.onSnapshot(rq, snap => {
+    reports = snap.docs.map(d => ({id: d.id, ...d.data({serverTimestamps: 'estimate'})})).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
     if (view.startsWith('chat')) drawChat();
   }, e => console.warn(e)));
 }
 function stopAdmin() { unsubAdmin.forEach(f => f()); unsubAdmin = []; pending = []; members = []; reports = []; }
 
+// What the person signed in may do to someone else
+function powers(u) {
+  const self = u.uid === user.uid;
+  if (isAdmin()) return {status: !self, role: true, team: true, mute: !self, grant: !self};
+  if (isMod() && !shielded(u) && !self) return {status: true, role: true, team: true, mute: true, grant: false};
+  if (isCaptain() && !shielded(u) && !u.captain && !self && u.team === prof.team) return {status: true, role: false, team: false, mute: true, grant: false};
+  return {};
+}
+
 function drawAdmin() {
   const p = $('adminp');
   if (!p) return;
-  if (!isAdmin() || !adminOpen) { p.innerHTML = ''; return; }
-  const who = u => `<b>${esc(u.name)}</b> <select data-admrole="${u.uid}" class="rolesel" aria-label="Role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(u) === k ? ' selected' : ''}${!u.team && k !== 'guest' ? ' disabled' : ''}>${v}</option>`).join('')}</select> ${u.team ? `<span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span>` : ''}<small>${esc(emails.get(u.uid) || '')}${u.createdAt ? ' · joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
+  if (!canManage() || !adminOpen) { p.innerHTML = ''; return; }
+  const tags = u => (u.admin ? ' <span class="ptag adm">👑 Admin</span>' : '') + (u.mod ? ' <span class="ptag mod">🛡️ Mod</span>' : '')
+    + (u.captain ? ' <span class="ptag cap">🎖️ Captain</span>' : '') + (u.muted ? ' <span class="ptag muted">🔇 Muted</span>' : '');
+  const who = u => {
+    const pw = powers(u);
+    const role = pw.role ? `<select data-admrole="${u.uid}" class="rolesel" aria-label="Role">${Object.entries(ROLES).map(([k, v]) => `<option value="${k}"${roleOf(u) === k ? ' selected' : ''}${!u.team && k !== 'guest' ? ' disabled' : ''}>${v}</option>`).join('')}</select>` : roleTag(u, true);
+    return `<b>${esc(u.name)}</b> ${role}${tags(u)} ${u.team ? `<span class="tb">${u.team}${u.teamName ? ' · ' + esc(u.teamName) : ''}</span>` : '<span class="tb">no team</span>'}<small>${esc(emails.get(u.uid) || '')}${u.createdAt ? (emails.get(u.uid) ? ' · ' : '') + 'joined ' + u.createdAt.toDate().toLocaleDateString([], {month: 'short', day: 'numeric'}) : ''}</small>`;
+  };
+  const btn = (a, u, label, cls = '') => `<button data-adm="${a}" data-uid="${u.uid}"${cls ? ` class="${cls}"` : ''}>${label}</button>`;
+  const controls = u => {
+    const pw = powers(u);
+    if (u.uid === user.uid) return '<small>you</small>';
+    const out = [];
+    if (pw.team) out.push(btn('team', u, '🔁 Team'));
+    if (pw.mute && u.status !== 'banned') out.push(u.muted ? btn('unmute', u, '🔊 Unmute') : btn('mute', u, '🔇 Mute'));
+    if (pw.grant) out.push(u.mod ? btn('unmod', u, 'Remove mod') : btn('mod', u, '🛡️ Make mod'));
+    if (pw.grant && u.team) out.push(u.captain ? btn('uncap', u, 'Remove captain') : btn('cap', u, '🎖️ Make captain'));
+    if (pw.status) out.push(u.status === 'banned' ? btn('approve', u, 'Unblock') : btn('ban', u, '🚫 Block'));
+    return out.join('') || '<small>—</small>';
+  };
+  const scope = isMod() ? '' : ` for Team ${prof.team}`;
   p.innerHTML = `<div class="admin glass">
-    <h3>🛡️ Waiting for approval (${pending.length})</h3>
-    ${pending.map(u => `<div class="arow"><div>${who(u)}</div><div class="abtn"><button data-adm="approve" data-uid="${u.uid}" class="pri">Approve</button><button data-adm="reject" data-uid="${u.uid}">Reject</button><button data-adm="ban" data-uid="${u.uid}">Block</button></div></div>`).join('') || '<div class="anone">Nobody waiting.</div>'}
-    <h3>🚩 Reports (${reports.length})</h3>
+    ${!isAdmin() ? `<div class="anone">${isMod() ? '🛡️ You\'re a moderator: you can approve, block, mute and move people, and handle reports.' : `🎖️ You're Team ${prof.team}'s captain: you can approve, block and mute people on your team, and delete messages in your team chat.`}</div>` : ''}
+    <h3>⏳ Waiting for approval${scope} (${pending.length})</h3>
+    ${pending.map(u => `<div class="arow"><div>${who(u)}</div><div class="abtn">${powers(u).status ? `${btn('approve', u, 'Approve', 'pri')}${btn('reject', u, 'Reject')}${btn('ban', u, 'Block')}` : '<small>—</small>'}</div></div>`).join('') || '<div class="anone">Nobody waiting.</div>'}
+    <h3>🚩 Reports${scope} (${reports.length})</h3>
     ${reports.map(r => `<div class="arow"><div><b>${esc(r.byName)}</b> reported <b>${esc(r.msgName)}</b> in ${esc(roomLabel(r.room))}<small>“${esc(r.text)}”</small></div><div class="abtn"><button data-adm="delmsg" data-id="${r.id}" class="pri">Delete message</button><button data-adm="dismiss" data-id="${r.id}">Dismiss</button></div></div>`).join('') || '<div class="anone">No reports.</div>'}
-    <h3>👥 Members (${members.filter(u => u.status === 'approved').length})</h3>
-    ${members.map(u => `<div class="arow${u.status === 'banned' ? ' banned' : ''}"><div>${who(u)}${u.status === 'banned' ? ' <small>🚫 blocked</small>' : ''}</div><div class="abtn">${u.uid === user.uid ? '<small>you</small>' : u.status === 'banned' ? `<button data-adm="approve" data-uid="${u.uid}">Unblock</button>` : `<button data-adm="ban" data-uid="${u.uid}">Block</button>`}</div></div>`).join('')}
+    <h3>👥 Members${scope} (${members.filter(u => u.status === 'approved').length})</h3>
+    ${members.map(u => `<div class="arow${u.status === 'banned' ? ' banned' : ''}"><div>${who(u)}${u.status === 'banned' ? ' <small>🚫 blocked</small>' : ''}</div><div class="abtn">${controls(u)}</div></div>`).join('')}
   </div>`;
+}
+
+async function moveTeam(uid) {
+  const u = [...members, ...pending].find(x => x.uid === uid);
+  const n = parseInt((prompt(`Move ${u ? u.name : 'this person'} to which team? Type the team number.`) || '').replace(/\D/g, ''), 10);
+  if (!(n > 0 && n < 100000)) return;
+  let name = '';
+  try { const r = await fetch(`${FTCSCOUT}/teams/${n}`); if (r.ok) name = ((await r.json()).name || '').slice(0, 60); } catch {}
+  if (!name && !confirm(`Couldn't find team ${n} on FTCScout. Move them anyway?`)) return;
+  if (name && !confirm(`Move ${u ? u.name : 'them'} to ${n} · ${name}?`)) return;
+  await F.updateDoc(F.doc(db, 'users', uid), {team: n, teamName: name});
+  toast(`Moved to Team ${n}${name ? ' · ' + esc(name) : ''}`);
 }
 
 async function adminAct(btn) {
   const a = btn.dataset.adm, uid = btn.dataset.uid, id = btn.dataset.id;
+  const set = data => F.updateDoc(F.doc(db, 'users', uid), data);
   btn.disabled = true;
   try {
-    if (a === 'approve') await F.updateDoc(F.doc(db, 'users', uid), {status: 'approved'});
-    else if (a === 'ban') { if (!confirm('Block this person from the chat?')) return; await F.updateDoc(F.doc(db, 'users', uid), {status: 'banned'}); }
-    else if (a === 'reject') { if (!confirm('Reject this request? They can sign up again.')) return; const b = F.writeBatch(db); b.delete(F.doc(db, 'users', uid)); b.delete(F.doc(db, 'private', uid)); await b.commit(); }
+    if (a === 'approve') await set({status: 'approved'});
+    else if (a === 'ban') { if (!confirm('Block this person from the chat?')) return; await set({status: 'banned'}); }
+    else if (a === 'reject') {
+      if (!confirm('Reject this request? They can sign up again.')) return;
+      const b = F.writeBatch(db); b.delete(F.doc(db, 'users', uid)); if (isMod()) b.delete(F.doc(db, 'private', uid)); await b.commit();
+    }
+    else if (a === 'mute') { await set({muted: true}); toast('🔇 Muted: they can read but not post'); }
+    else if (a === 'unmute') { await set({muted: false}); toast('🔊 Unmuted'); }
+    else if (a === 'mod') { if (!confirm('Make this person a moderator? They can approve, block, mute and move anyone except you, and delete any message.')) return; await set({mod: true}); toast('🛡️ Now a moderator'); }
+    else if (a === 'unmod') { await set({mod: false}); toast('No longer a moderator'); }
+    else if (a === 'cap') { if (!confirm('Make this person their team\'s captain? They can approve, block and mute people on their team and delete messages in the team chat.')) return; await set({captain: true}); toast('🎖️ Now team captain'); }
+    else if (a === 'uncap') { await set({captain: false}); toast('No longer team captain'); }
+    else if (a === 'team') await moveTeam(uid);
     else if (a === 'delmsg') { const r = reports.find(x => x.id === id); const b = F.writeBatch(db); if (r) b.delete(F.doc(db, 'rooms', r.room, 'messages', r.mid)); b.delete(F.doc(db, 'reports', id)); await b.commit(); toast('Message deleted'); }
     else if (a === 'dismiss') await F.deleteDoc(F.doc(db, 'reports', id));
   } catch (e) { toast('That didn\'t work: ' + esc(e.message)); } finally { btn.disabled = false; }

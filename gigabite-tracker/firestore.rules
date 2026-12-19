@@ -19,6 +19,24 @@ service cloud.firestore {
     function inTeam() { return me().get('role', 'team') in ['team', 'coach', 'parent']; }
     function canRoom(room) { return room == 'all' || (room == 'team-' + string(me().team) && inTeam()) || isAdmin(); }
 
+    // Privileges the admin hands out (stored on the person's profile):
+    //   mod     - moderator: approve/block anyone, mute, change teams and roles, delete messages, handle reports
+    //   captain - team captain: approve/block/mute people on their own team, delete messages in their team room
+    //   muted   - can read but not post
+    // Nobody but the admin can act on the admin or on a moderator.
+    function flag(k) { return me().get(k, false) == true; }
+    function isMod() { return isAdmin() || (approved() && flag('mod')); }
+    function isCaptain() { return approved() && flag('captain') && me().team > 0; }
+    function shielded() { return resource.data.get('admin', false) == true || resource.data.get('mod', false) == true; }
+    function okProfile(d) {
+      return d.status in ['pending', 'approved', 'banned']
+        && d.get('role', 'team') in ['team', 'coach', 'parent', 'guest']
+        && d.team is int && d.team >= 0 && d.team < 100000
+        && d.teamName is string && d.teamName.size() <= 60
+        && d.get('muted', false) is bool && d.get('mod', false) is bool
+        && d.get('captain', false) is bool && d.get('admin', false) is bool;
+    }
+
     // Profile: real name + team. Visible to the person, the admin, and approved members.
     match /users/{uid} {
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin() || approved();
@@ -47,20 +65,31 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
           && (request.resource.data.role == 'guest'
             || (request.resource.data.role in ['team', 'coach', 'parent'] && resource.data.get('role', 'team') in ['team', 'coach', 'parent'])))
+        // The admin can change anything; only on their own profile can the "admin" mark be set.
         || (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name', 'role'])
-          && request.resource.data.get('role', 'team') in ['team', 'coach', 'parent', 'guest']
-          && request.resource.data.status in ['pending', 'approved', 'banned']);
-      allow delete: if isAdmin();
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'name', 'role', 'mod', 'captain', 'muted', 'admin'])
+          && okProfile(request.resource.data)
+          && (request.resource.data.get('admin', false) == resource.data.get('admin', false) || request.auth.uid == uid))
+        // Moderators: status, team, role and mute, for anyone but the admin and other moderators.
+        || (isMod() && !shielded()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'team', 'teamName', 'role', 'muted'])
+          && okProfile(request.resource.data))
+        // Team captains: approve, block and mute people on their own team (not moderators or other captains).
+        || (isCaptain() && !shielded() && resource.data.get('captain', false) != true
+          && resource.data.team == me().team
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'muted'])
+          && okProfile(request.resource.data));
+      allow delete: if isAdmin() || (isMod() && !shielded())
+        || (isCaptain() && resource.data.team == me().team && resource.data.status == 'pending');
     }
 
-    // Email address: only the person and the admin can read it.
+    // Email address: only the person and the admin can read it (moderators may remove it with a rejected sign-up).
     match /private/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email'])
         && request.resource.data.email == request.auth.token.email;
-      allow delete: if isAdmin();
+      allow delete: if isMod();
     }
 
     // Chat rooms: "all" for everyone approved, "team-<number>" for that team only.
@@ -76,19 +105,21 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
         && clean(request.resource.data.text)
+        && !flag('muted')
         && request.resource.data.at == request.time
         && getAfter(userDoc(request.auth.uid)).data.lastPost == request.time;
-      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isMod() || (signedIn() && resource.data.uid == request.auth.uid)
+        || (isCaptain() && room == 'team-' + string(me().team));
     }
 
-    // Reports go to the admin only.
+    // Reports go to the admin and moderators; a captain sees reports from their own team room.
     match /reports/{rid} {
       allow create: if approved()
         && request.resource.data.keys().hasOnly(['room', 'mid', 'text', 'msgUid', 'msgName', 'by', 'byName', 'at'])
         && request.resource.data.by == request.auth.uid
         && request.resource.data.byName == me().name
         && request.resource.data.at == request.time;
-      allow read, delete: if isAdmin();
+      allow read, delete: if isMod() || (isCaptain() && resource.data.room == 'team-' + string(me().team));
     }
   }
 }
