@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Printer Watch</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  :root{--bg:#0b0d17;--card:#141830;--line:rgba(255,255,255,.1);--text:#eef0ff;--dim:#9aa0c3;--green:#7cf5c4;--purple:#8b7bff;--red:#ff8a98}
+  body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:40px 18px}
+  main{width:100%;max-width:560px}
+  h1{font-size:32px;letter-spacing:-.02em;margin-bottom:6px}
+  h1 span{background:linear-gradient(90deg,var(--green),var(--purple),#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--dim);margin-bottom:24px;line-height:1.5}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  .step{display:flex;gap:12px;align-items:flex-start}
+  .num{flex:none;width:30px;height:30px;border-radius:50%;background:#2a2f55;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .num.ok{background:#1e5c4a;color:var(--green)}
+  .step h2{font-size:18px;margin:3px 0 6px}
+  .step p{color:var(--dim);font-size:14px;line-height:1.5}
+  .body{flex:1;min-width:0}
+  label{display:block;font-size:14px;color:var(--dim);margin:14px 0 6px}
+  input[type=text],input[type=password]{width:100%;font:inherit;font-size:18px;background:#0f1226;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 13px}
+  input:focus{outline:2px solid var(--purple);border-color:transparent}
+  .row{display:flex;gap:8px;align-items:center}
+  button{font:inherit;font-weight:700;border:1px solid var(--line);background:#1d2244;color:var(--text);padding:10px 16px;border-radius:10px;cursor:pointer}
+  button:hover{filter:brightness(1.2)}
+  button:disabled{opacity:.5;cursor:default}
+  .go{background:#1e5c4a;border-color:#2c8a6f;font-size:18px;padding:14px;width:100%;margin-top:18px}
+  .found{background:#0f1226;border-radius:10px;padding:12px;margin-top:10px;font-size:15px}
+  .found b{color:var(--green)}
+  .err{color:var(--red);margin-top:12px;font-size:15px;line-height:1.45}
+  .hint{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.45}
+  .check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:15px;color:var(--text)}
+  .check input{width:18px;height:18px;accent-color:var(--purple)}
+  details{margin-top:12px;font-size:14px;color:var(--dim)}
+  summary{cursor:pointer}
+  .big{font-size:22px;font-weight:800;word-break:break-all;background:#0f1226;border-radius:10px;padding:12px;margin:8px 0;color:var(--green);user-select:all}
+  ol{padding-left:22px;line-height:1.8;color:var(--text)}
+  a{color:var(--green)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--dim);border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Printer Watch</span> setup</h1>
+  <p class="lead">Fill this in once. After that, Printer Watch runs on its own and you use it from your phone.</p>
+
+  <form id="form">
+    <div class="card step">
+      <div class="num" id="n1">1</div>
+      <div class="body">
+        <h2>Find your printer</h2>
+        <p>Make sure the printer is turned on.</p>
+        <div class="found" id="findStatus"><span class="spin"></span>Looking for your printer…</div>
+        <details id="manual">
+          <summary>Type the printer's address yourself</summary>
+          <label for="ip">Printer IP address (gear, Wi-Fi tab, Wi-Fi, tap your network)</label>
+          <input type="text" id="ip" placeholder="192.168.1.124" inputmode="decimal" autocomplete="off">
+          <label for="sn">Serial number (leave empty to read it from the printer)</label>
+          <input type="text" id="sn" placeholder="SN..." autocomplete="off" spellcheck="false">
+          <div class="row" style="margin-top:10px"><button type="button" id="again">Search again</button></div>
+        </details>
+      </div>
+    </div>
+
+    <div class="card step">
+      <div class="num">2</div>
+      <div class="body">
+        <h2>Check code</h2>
+        <p>On the printer: tap the <b>gear</b>, then the <b>Wi-Fi</b> tab at the top, then <b>Network Mode</b>. Type the code shown under <b>Printer ID</b>.</p>
+        <label for="code">Check code</label>
+        <input type="text" id="code" placeholder="like 8f1503d3" autocomplete="off" spellcheck="false" autocapitalize="off">
+      </div>
+    </div>
+
+    <div class="card step">
+      <div class="num">3</div>
+      <div class="body">
+        <h2>Make up a password</h2>
+        <p>You'll type this on your phone to open Printer Watch. It keeps other people out.</p>
+        <label for="pw" id="pwLabel">Password (at least 6 characters)</label>
+        <input type="password" id="pw" autocomplete="new-password">
+        <label class="check"><input type="checkbox" id="showPw"> Show password</label>
+        <label class="check"><input type="checkbox" id="autostart" checked> Start Printer Watch by itself when this computer turns on</label>
+      </div>
+    </div>
+
+    <div class="err" id="err" hidden></div>
+    <button class="go" type="submit" id="save">Save and connect</button>
+  </form>
+
+  <div id="done" hidden>
+    <div class="card">
+      <h2 style="font-size:24px;margin-bottom:6px">✅ All set!</h2>
+      <p style="color:var(--dim);line-height:1.5" id="doneText"></p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:18px;margin-bottom:10px">📱 Now on your iPhone</h2>
+      <ol>
+        <li>Open Safari and go to <b>kostabm.github.io/printer</b></li>
+        <li id="addrStep">In <b>Home address</b>, type:<div class="big" id="addr"></div></li>
+        <li>In <b>Password</b>, type the password you just made up</li>
+        <li>Tap <b>Open</b></li>
+        <li>Tap <b>Share</b>, then <b>Add to Home Screen</b></li>
+      </ol>
+      <p class="hint" id="noTs" hidden>Tailscale isn't set up on this computer yet, so this only works on your home Wi-Fi for now.</p>
+    </div>
+    <div class="card">
+      <p style="color:var(--dim);line-height:1.5">Want to see it on this computer? <a href="http://localhost:3000" target="_blank">Open Printer Watch</a>. You can close this page.</p>
+      <p class="hint" style="margin-top:10px">Need to change something later? Come back to <b>http://localhost:3999</b> on this computer.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = {};
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong');
+  return data;
+}
+
+async function find() {
+  $('findStatus').innerHTML = '<span class="spin"></span>Looking for your printer… (this takes about 10 seconds)';
+  $('n1').className = 'num';
+  try {
+    const { printers } = await api('/api/setup/find', {});
+    if (!printers.length) {
+      $('findStatus').innerHTML = "Couldn't find it automatically. Check that the printer is on, then click <b>Search again</b>, or type its address below.";
+      $('manual').open = true;
+      return;
+    }
+    const p = printers[0];
+    $('ip').value = p.ip;
+    if (p.serialNumber) $('sn').value = p.serialNumber;
+    $('n1').className = 'num ok'; $('n1').textContent = '✓';
+    $('findStatus').innerHTML = `Found <b>${esc(p.name || p.type || 'your printer')}</b> at ${esc(p.ip)}` + (p.serialNumber ? ` (serial ${esc(p.serialNumber)})` : '') +
+      (printers.length > 1 ? `<div class="hint">Found ${printers.length} printers. Using the first one. Change it below if that's wrong.</div>` : '');
+  } catch (e) {
+    $('findStatus').textContent = e.message; $('manual').open = true;
+  }
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+$('again').onclick = find;
+$('showPw').onchange = () => $('pw').type = $('showPw').checked ? 'text' : 'password';
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  $('err').hidden = true;
+  if (!$('ip').value.trim()) { $('manual').open = true; return showErr("Printer Watch hasn't found your printer yet. Wait for the search to finish, or type the printer's address."); }
+  if (!$('code').value.trim()) return showErr('Type in the check code from step 2.');
+  if (!state.hasPassword && $('pw').value.length < 6) return showErr('Make up a password with at least 6 characters.');
+  $('save').disabled = true; $('save').innerHTML = '<span class="spin"></span>Connecting to the printer…';
+  try {
+    const r = await api('/api/setup/save', { printerIp: $('ip').value.trim(), serialNumber: $('sn').value.trim(), checkCode: $('code').value.trim(), password: $('pw').value, autostart: $('autostart').checked });
+    $('form').hidden = true; $('done').hidden = false;
+    $('doneText').textContent = `Printer Watch is connected to ${r.printerName || 'your printer'}.` + (r.autostart ? ' It will start by itself whenever this computer turns on.' : '') + ' Keep this computer on and awake while you print.';
+    if (r.address) { $('addr').textContent = r.address; } else { $('addrStep').hidden = true; $('noTs').hidden = false; }
+    window.scrollTo(0, 0);
+  } catch (err) { showErr(err.message); }
+  finally { $('save').disabled = false; $('save').textContent = 'Save and connect'; }
+};
+function showErr(m) { $('err').textContent = m; $('err').hidden = false; }
+
+(async () => {
+  try {
+    state = await api('/api/setup');
+    if (state.printerIp) $('ip').value = state.printerIp;
+    if (state.serialNumber) $('sn').value = state.serialNumber;
+    if (state.checkCode) $('code').value = state.checkCode;
+    if (state.hasPassword) { $('pwLabel').textContent = 'New password (leave empty to keep your current one)'; }
+  } catch {}
+  find();
+})();
+</script>
+</body>
+</html>
