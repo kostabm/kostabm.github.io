@@ -9,9 +9,13 @@ TEAM = 20681
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "gigabite-tracker", "data.json")
 
 user, key = os.environ.get("FTC_API_USER"), os.environ.get("FTC_API_KEY")
-if not user or not key:
-    print("FTC_API_USER / FTC_API_KEY not set; skipping.")
-    sys.exit(0)
+missing = [n for n, v in (("FTC_API_USER", user), ("FTC_API_KEY", key)) if not v]
+if missing:
+    # Fail the run (not skip) so a missing secret shows up as a red X in Actions.
+    print(f"::error::Missing secret(s): {', '.join(missing)}. Add them under "
+          "Settings > Secrets and variables > Actions > Repository secrets. "
+          "Get a key at https://ftc-events.firstinspires.org/services/API")
+    sys.exit(1)
 AUTH = "Basic " + base64.b64encode(f"{user}:{key}".encode()).decode()
 
 
