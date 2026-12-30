@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunlit Hillside · Blender Scene</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Space Grotesk',system-ui,sans-serif;background:#0b0d17;color:#eef0ff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 24px}
+  a.back{align-self:flex-start;color:#9aa0c3;text-decoration:none;font-size:14px;max-width:1000px;width:100%;margin:0 auto 24px}
+  a.back:hover{color:#eef0ff}
+  h1{font-size:clamp(34px,6vw,60px);letter-spacing:-.04em;line-height:1;text-align:center}
+  h1 span{background:linear-gradient(90deg,#ffd58a,#f2a65a,#ff7ab6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:#9aa0c3;margin:12px 0 28px;text-align:center}
+  .shot{width:100%;max-width:1000px;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .shot img{display:block;width:100%;height:auto}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:28px 0}
+  .btn{padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:700;color:#0b0d17;background:linear-gradient(90deg,#ffd58a,#f2a65a)}
+  .btn.alt{background:#141830;color:#eef0ff;border:1px solid rgba(255,255,255,.15)}
+  .grid{width:100%;max-width:1000px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .f{background:#141830;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
+  .f b{display:block;margin-bottom:6px}.f p{color:#9aa0c3;font-size:14px;line-height:1.45}
+  .how{max-width:1000px;width:100%;margin-top:28px;color:#9aa0c3;font-size:14px;line-height:1.6}
+  .how code{background:#141830;padding:2px 6px;border-radius:6px;color:#eef0ff}
+  footer{margin-top:auto;padding-top:60px;color:#5d6288;font-size:13px}
+</style>
+</head>
+<body>
+  <a class="back" href="../../">← Kosta's Games</a>
+  <h1><span>Sunlit Hillside</span></h1>
+  <p class="sub">A hazy golden-hour hillside made in Blender, rendered with EEVEE</p>
+  <div class="shot"><img src="field_render.png" alt="Rendered grassy hillside at sunset with a row of trees and light shafts through the haze"></div>
+  <div class="btns">
+    <a class="btn" href="field_scene.blend" download>Download .blend (18 MB)</a>
+    <a class="btn alt" href="build_field_scene.py" download>Download Python script</a>
+  </div>
+  <div class="grid">
+    <div class="f"><b>PBR materials</b><p>Generated albedo, roughness and normal maps on the ground, rocks and bark.</p></div>
+    <div class="f"><b>Geometry Nodes</b><p>Grass, flowers, pebbles and trees all instanced across the hill.</p></div>
+    <div class="f"><b>Drifting dust</b><p>An emitter particle system of dust motes floating in the sun.</p></div>
+    <div class="f"><b>Lighting</b><p>Screen-space ray tracing, fast GI, an irradiance volume, crisp shadows and volumetric haze.</p></div>
+  </div>
+  <p class="how">Open the <code>.blend</code> in Blender 4.2 or newer. Scrub to about frame 40 so the dust has drifted, then press <code>F12</code> to render.</p>
+  <footer>Made with Blender</footer>
+</body>
+</html>
